@@ -25,6 +25,12 @@ class PerformanceTest {
     }
 
     @Test
+    fun sentences() {
+        measure("sentences (tengo hambre)", 10.0) { dictionary.sentences("tengo hambre") }
+        measure("sentences (que)", 60.0) { dictionary.sentences("que") }
+    }
+
+    @Test
     fun details() {
         val gehen = TestDictionary.entry(Lang.DE, "gehen", Pos.VERB)
         measure("detail (gehen)", 5.0) { dictionary.detail(gehen) }

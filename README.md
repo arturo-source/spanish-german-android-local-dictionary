@@ -16,6 +16,7 @@ Está hecho en Kotlin y pensado para que todo sea instantáneo.
 - **Encuentra formas conjugadas y declinadas**: `fuimos` → *ir*, `gegangen` → *gehen*, `Häuser` → *Haus*, `fährt ab` →
   *abfahren*. También sugiere palabras parecidas si hay una errata.
 - **Verbos**: todas las conjugaciones, simples y compuestas, con *vosotros* (y *vos* donde cambia).
+- **Busca también dentro de las frases**: `tengo hambre` muestra cómo se dice en contexto.
 - **Resto de palabras**: traducciones, acepciones, sinónimos, antónimos, expresiones, plural, declinación de sustantivos
   y adjetivos.
 - **Pronunciación** (AFI; en español, la de España), **género** (masculino, femenino, neutro) y **categoría gramatical**.

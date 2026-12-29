@@ -133,6 +133,14 @@ class AppTest {
     }
 
     @Test
+    fun phrasesAreFoundInTheExamples() {
+        search("tengo hambre")
+        rule.onNode(hasTestTag("results")).performScrollToNode(hasText("En frases"))
+        rule.onNodeWithText("En frases").assertIsDisplayed()
+        screenshot("7-sentences")
+    }
+
+    @Test
     fun queriesAreFast() = runBlocking {
         val queries = listOf("a", "ha", "haus", "schne", "comer", "fuimos", "gegangen", "guten mor")
         val report = StringBuilder("device: ${android.os.Build.MODEL}, API ${android.os.Build.VERSION.SDK_INT}\n")

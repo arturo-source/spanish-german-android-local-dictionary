@@ -1,6 +1,8 @@
 package io.github.arturosource.esde
 
 import android.content.Context
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import io.github.arturosource.esde.core.Dictionary
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -20,8 +22,8 @@ class DictionaryFile(private val context: Context) {
     /** Returns the ready-to-open file; [onProgress] receives 0..1 only if it has to be unpacked. */
     fun prepare(onProgress: (Float) -> Unit): File {
         val (crc, size) = trailer()
-        val target = File(directory, "dictionary-%08x.db".format(crc))
-        if (target.length() == size) return target
+        val target = File(directory, "dictionary-%08x-$INDEX_VERSION.db".format(crc))
+        if (target.length() >= size) return target // the rename below is the last step
 
         directory.listFiles { file -> file.name.startsWith("dictionary-") }?.forEach { it.delete() }
         val partial = File(directory, "dictionary-partial")
@@ -40,6 +42,7 @@ class DictionaryFile(private val context: Context) {
                 output.fd.sync()
             }
         }
+        BundledSQLiteDriver().open(partial.path).use(Dictionary::indexSentences)
         check(partial.renameTo(target)) { "Cannot create ${target.name}" }
         return target
     }
@@ -53,5 +56,8 @@ class DictionaryFile(private val context: Context) {
 
     private companion object {
         const val ASSET = "dictionary.bin"
+
+        /** Change it when `Dictionary.indexSentences` changes, so that installed copies are rebuilt. */
+        const val INDEX_VERSION = 2
     }
 }

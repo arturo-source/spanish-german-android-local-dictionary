@@ -13,6 +13,9 @@ object TestDictionary {
             GZIPInputStream(File(System.getProperty("dictionary.asset")).inputStream(), 1 shl 16).use { input ->
                 outputStream().use { input.copyTo(it, 1 shl 18) }
             }
+            val start = System.nanoTime()
+            BundledSQLiteDriver().open(path).use(Dictionary::indexSentences)
+            println("PERF sentence index built in ${(System.nanoTime() - start) / 1_000_000} ms")
         }
     }
 

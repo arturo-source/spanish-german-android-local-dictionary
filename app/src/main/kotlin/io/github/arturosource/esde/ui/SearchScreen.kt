@@ -140,7 +140,7 @@ private fun FirstRun(progress: Float) {
 
 @Composable
 private fun ResultList(results: Results, padding: PaddingValues, open: (Int, String?) -> Unit) {
-    if (results.hits.isEmpty()) {
+    if (results.hits.isEmpty() && results.sentences.isEmpty()) {
         EmptyMessage("Sin resultados para «${results.query}»")
         return
     }
@@ -149,6 +149,10 @@ private fun ResultList(results: Results, padding: PaddingValues, open: (Int, Str
     LazyColumn(Modifier.fillMaxSize().testTag("results"), state = list, contentPadding = padding) {
         items(results.hits, key = { it.headword.id }, contentType = { 0 }) { hit ->
             WordRow(hit.headword, onClick = { open(hit.headword.id, hit.form) }, form = hit.form)
+        }
+        if (results.sentences.isNotEmpty()) {
+            item(key = "sentences", contentType = 1) { SectionTitle("En frases") }
+            items(results.sentences, contentType = { 2 }) { ExampleItem(it, spanishFirst = true) }
         }
     }
 }

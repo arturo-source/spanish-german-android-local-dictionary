@@ -53,8 +53,20 @@ class DictionaryTest {
     }
 
     @Test
+    fun sentencesContainEveryWord() {
+        val hits = dictionary.sentences("ich habe hunger")
+        assertTrue(hits.isNotEmpty())
+        for (hit in hits) for (word in listOf("ich", "habe", "hunger")) assertTrue(hit.de, word in Normalizer.key(hit.de))
+        assertTrue(dictionary.sentences("tengo que").all { "tengo que" in Normalizer.key(it.es) || "tengo" in Normalizer.key(it.es) })
+        assertTrue(dictionary.sentences("xyzxyz").isEmpty())
+    }
+
+    @Test
     fun oddInputIsHarmless() {
-        for (text in listOf("", "   ", "\"", "*", "a*", "' OR 1=1", "NOT", "¿", "ß", "日本", "a".repeat(500))) dictionary.search(text)
+        for (text in listOf("", "   ", "\"", "*", "a*", "' OR 1=1", "NOT", "¿", "ß", "日本", "a".repeat(500), "es:", "OR", "a AND b")) {
+            dictionary.search(text)
+            dictionary.sentences(text)
+        }
     }
 
     @Test
