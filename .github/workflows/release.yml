@@ -40,7 +40,7 @@ jobs:
           ./gradlew :app:assembleRelease
           mkdir dist
           cp app/build/outputs/apk/release/app-release.apk "dist/diccionario-es-de-$GITHUB_REF_NAME.apk"
-          "$ANDROID_HOME"/build-tools/36.*/apksigner verify --print-certs dist/*.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs dist/*.apk
           cd dist && sha256sum *.apk > SHA256SUMS
       - name: Publish
         env:
