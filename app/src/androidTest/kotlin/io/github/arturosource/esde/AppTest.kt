@@ -25,6 +25,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private const val TIMEOUT = 30_000L // emulators without hardware acceleration are very slow
+
 /** Drives the real app with the real dictionary. The screenshots of the README come from here. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -36,23 +38,23 @@ class AppTest {
 
     @Before
     fun waitForDictionary() {
-        rule.waitUntil(60_000) { repository.state.value == DictionaryState.Ready }
+        rule.waitUntil(180_000) { repository.state.value == DictionaryState.Ready }
     }
 
     private fun search(text: String) {
         rule.onNodeWithTag("search").performTextReplacement(text)
-        rule.waitUntilExactlyOneExists(hasTestTag("results"), 5_000)
+        rule.waitUntilExactlyOneExists(hasTestTag("results"), TIMEOUT)
     }
 
     private fun open(text: String) {
         search(text)
         rule.onNodeWithTag("search").performImeAction()
-        rule.waitUntilExactlyOneExists(hasTestTag("title"), 5_000)
+        rule.waitUntilExactlyOneExists(hasTestTag("title"), TIMEOUT)
     }
 
     private fun back() {
         rule.onNodeWithContentDescription("Volver").performClick()
-        rule.waitUntilExactlyOneExists(hasTestTag("search"), 5_000)
+        rule.waitUntilExactlyOneExists(hasTestTag("search"), TIMEOUT)
     }
 
     private fun screenshot(name: String) {
@@ -74,11 +76,11 @@ class AppTest {
         rule.onNodeWithText("la casa").assertIsDisplayed()
         screenshot("2-noun")
         rule.onNodeWithText("Declinación").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("des Hauses"), 5_000)
+        rule.waitUntilAtLeastOneExists(hasText("des Hauses"), TIMEOUT)
         rule.waitForIdle()
         screenshot("3-declension")
         rule.onNodeWithText("Ejemplos").performClick()
-        rule.waitUntilExactlyOneExists(hasTestTag("examples"), 5_000)
+        rule.waitUntilExactlyOneExists(hasTestTag("examples"), TIMEOUT)
         rule.waitForIdle()
         screenshot("4-examples")
     }
@@ -87,9 +89,9 @@ class AppTest {
     fun conjugatedFormOpensTheVerbTables() {
         search("fuimos")
         rule.onNodeWithText("fuimos → ir", substring = true).performClick()
-        rule.waitUntilExactlyOneExists(hasTestTag("title"), 5_000)
+        rule.waitUntilExactlyOneExists(hasTestTag("title"), TIMEOUT)
         rule.onNodeWithText("Conjugación").performClick()
-        rule.waitUntilExactlyOneExists(hasTestTag("conjugation"), 5_000)
+        rule.waitUntilExactlyOneExists(hasTestTag("conjugation"), TIMEOUT)
         rule.waitForIdle()
         screenshot("5-verb")
         rule.onNodeWithTag("conjugation").performScrollToNode(hasText("no vayáis"))
@@ -101,30 +103,30 @@ class AppTest {
         repository.clearHistory()
         open("mariposa")
         rule.onNodeWithText("der Schmetterling").performClick()
-        rule.waitUntilExactlyOneExists(hasText("[ˈʃmɛtɐlɪŋ]", substring = true), 5_000)
+        rule.waitUntilExactlyOneExists(hasText("[ˈʃmɛtɐlɪŋ]", substring = true), TIMEOUT)
         rule.onNodeWithContentDescription("Guardar palabra").performClick()
-        rule.waitUntil(5_000) { repository.saved.value.orEmpty().any { it.word == "Schmetterling" } }
+        rule.waitUntil(TIMEOUT) { repository.saved.value.orEmpty().any { it.word == "Schmetterling" } }
         rule.onNodeWithContentDescription("Quitar de guardadas").assertIsDisplayed()
         rule.onNodeWithContentDescription("Volver").performClick()
-        rule.waitUntilExactlyOneExists(hasText("la mariposa") or hasText("mariposa"), 5_000)
+        rule.waitUntilExactlyOneExists(hasText("la mariposa") or hasText("mariposa"), TIMEOUT)
         back()
         for (word in listOf("Fernweh", "madrugar", "gemütlich")) {
             open(word)
             back()
         }
         rule.onNodeWithContentDescription("Borrar").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("Historial"), 5_000)
+        rule.waitUntilAtLeastOneExists(hasText("Historial"), TIMEOUT)
         rule.onAllNodesWithText("mariposa", substring = true).onFirst().assertIsDisplayed()
         screenshot("6-history")
         rule.onNodeWithText("Guardadas").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("der Schmetterling", substring = true), 5_000)
+        rule.waitUntilAtLeastOneExists(hasText("der Schmetterling", substring = true), TIMEOUT)
     }
 
     @Test
     fun sourcesAreCredited() {
         rule.onNodeWithTag("search").performTextReplacement("")
         rule.onNodeWithContentDescription("Acerca de").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("Tatoeba"), 5_000)
+        rule.waitUntilAtLeastOneExists(hasText("Tatoeba"), TIMEOUT)
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("WikDict"))
         rule.onNodeWithText("WikDict").assertIsDisplayed()
     }
