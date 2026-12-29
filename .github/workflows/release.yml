@@ -1,0 +1,48 @@
+name: Release
+
+# git tag v1.2.3 && git push origin v1.2.3  ->  release with the signed APK attached
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check that the tag matches app.version
+        run: |
+          version=$(sed -n 's/^app.version=//p' gradle.properties)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::app.version is $version but the tag is $GITHUB_REF_NAME"; exit 1; }
+      - name: Tests
+        run: |
+          python3 -m unittest discover -s tools/dictionary
+          ./gradlew :core:test
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::The secret SIGNING_KEYSTORE_BASE64 is missing (see README)"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+      - name: Build
+        env:
+          SIGNING_KEYSTORE: ${{ runner.temp }}/release.keystore
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          SIGNING_ALIAS: ${{ secrets.SIGNING_ALIAS }}
+        run: |
+          ./gradlew :app:assembleRelease
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/diccionario-es-de-$GITHUB_REF_NAME.apk"
+          "$ANDROID_HOME"/build-tools/36.*/apksigner verify --print-certs dist/*.apk
+          cd dist && sha256sum *.apk > SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Diccionario ES·DE $GITHUB_REF_NAME" --generate-notes

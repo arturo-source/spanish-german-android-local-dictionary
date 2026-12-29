@@ -1,0 +1,150 @@
+package io.github.arturosource.esde
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Drives the real app with the real dictionary. The screenshots of the README come from here. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class AppTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private val repository get() = (rule.activity.application as App).repository
+
+    @Before
+    fun waitForDictionary() {
+        rule.waitUntil(60_000) { repository.state.value == DictionaryState.Ready }
+    }
+
+    private fun search(text: String) {
+        rule.onNodeWithTag("search").performTextReplacement(text)
+        rule.waitUntilExactlyOneExists(hasTestTag("results"), 5_000)
+    }
+
+    private fun open(text: String) {
+        search(text)
+        rule.onNodeWithTag("search").performImeAction()
+        rule.waitUntilExactlyOneExists(hasTestTag("title"), 5_000)
+    }
+
+    private fun back() {
+        rule.onNodeWithContentDescription("Volver").performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("search"), 5_000)
+    }
+
+    private fun screenshot(name: String) {
+        rule.waitForIdle()
+        Thread.sleep(600) // let the keyboard and the ripples settle
+        val directory = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        File(directory, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun nounWithGenderPronunciationAndDeclension() {
+        search("haus")
+        screenshot("1-search")
+        open("Haus")
+        rule.onNodeWithTag("title").assertIsDisplayed()
+        rule.onNodeWithText("das Haus").assertIsDisplayed()
+        rule.onNodeWithText("[haʊ̯s]  ·  sustantivo neutro").assertIsDisplayed()
+        rule.onNodeWithText("la casa").assertIsDisplayed()
+        screenshot("2-noun")
+        rule.onNodeWithText("Declinación").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("des Hauses"), 5_000)
+        rule.waitForIdle()
+        screenshot("3-declension")
+        rule.onNodeWithText("Ejemplos").performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("examples"), 5_000)
+        rule.waitForIdle()
+        screenshot("4-examples")
+    }
+
+    @Test
+    fun conjugatedFormOpensTheVerbTables() {
+        search("fuimos")
+        rule.onNodeWithText("fuimos → ir", substring = true).performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("title"), 5_000)
+        rule.onNodeWithText("Conjugación").performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("conjugation"), 5_000)
+        rule.waitForIdle()
+        screenshot("5-verb")
+        rule.onNodeWithTag("conjugation").performScrollToNode(hasText("no vayáis"))
+        rule.onNodeWithText("no vayáis").assertIsDisplayed()
+    }
+
+    @Test
+    fun translationsNavigateAndWordsCanBeSaved() {
+        repository.clearHistory()
+        open("mariposa")
+        rule.onNodeWithText("der Schmetterling").performClick()
+        rule.waitUntilExactlyOneExists(hasText("[ˈʃmɛtɐlɪŋ]", substring = true), 5_000)
+        rule.onNodeWithContentDescription("Guardar palabra").performClick()
+        rule.waitUntil(5_000) { repository.saved.value.orEmpty().any { it.word == "Schmetterling" } }
+        rule.onNodeWithContentDescription("Quitar de guardadas").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Volver").performClick()
+        rule.waitUntilExactlyOneExists(hasText("la mariposa") or hasText("mariposa"), 5_000)
+        back()
+        for (word in listOf("Fernweh", "madrugar", "gemütlich")) {
+            open(word)
+            back()
+        }
+        rule.onNodeWithContentDescription("Borrar").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Historial"), 5_000)
+        rule.onAllNodesWithText("mariposa", substring = true).onFirst().assertIsDisplayed()
+        screenshot("6-history")
+        rule.onNodeWithText("Guardadas").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("der Schmetterling", substring = true), 5_000)
+    }
+
+    @Test
+    fun sourcesAreCredited() {
+        rule.onNodeWithTag("search").performTextReplacement("")
+        rule.onNodeWithContentDescription("Acerca de").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Tatoeba"), 5_000)
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("WikDict"))
+        rule.onNodeWithText("WikDict").assertIsDisplayed()
+    }
+
+    @Test
+    fun queriesAreFast() = runBlocking {
+        val queries = listOf("a", "ha", "haus", "schne", "comer", "fuimos", "gegangen", "guten mor")
+        val report = StringBuilder("device: ${android.os.Build.MODEL}, API ${android.os.Build.VERSION.SDK_INT}\n")
+        for (q in queries) {
+            repeat(30) { repository.search(q) }
+            val times = List(100) { System.nanoTime().let { t -> repository.search(q); System.nanoTime() - t } }.sorted()
+            report.append("search %-10s median %6.2f ms  p95 %6.2f ms\n".format(q, times[50] / 1e6, times[95] / 1e6))
+            assert(times[50] < 16_000_000) { "$q took ${times[50] / 1e6} ms" }
+        }
+        val id = repository.search("gehen").first().headword.id
+        val times = List(100) { System.nanoTime().let { t -> repository.entry(id); System.nanoTime() - t } }.sorted()
+        report.append("full entry (gehen) median %6.2f ms  p95 %6.2f ms\n".format(times[50] / 1e6, times[95] / 1e6))
+        println(report)
+        InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+            ?.let { File(it, "performance.txt").writeText(report.toString()) }
+        Unit
+    }
+}

@@ -1,0 +1,4 @@
+HSPLio/github/arturosource/esde/**->**(**)**
+Lio/github/arturosource/esde/**;
+HSPLandroidx/sqlite/**->**(**)**
+Landroidx/sqlite/**;

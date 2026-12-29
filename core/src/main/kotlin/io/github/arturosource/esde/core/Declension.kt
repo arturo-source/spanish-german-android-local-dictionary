@@ -1,0 +1,50 @@
+package io.github.arturosource.esde.core
+
+/** A small table: header row and labelled rows. */
+data class FormTable(val name: String, val columns: List<String>, val rows: List<Pair<String, List<String>>>)
+
+private val CASES = listOf("Nominativ", "Genitiv", "Dativ", "Akkusativ")
+
+/** German noun: "das Haus", "des Hauses"... */
+fun nounTable(gender: Gender, cells: List<String>): FormTable? {
+    if (cells.size != 8 || cells.all { it.isEmpty() }) return null
+    val singular = gender.code.firstOrNull()?.let { ARTICLES.getValue(it) }
+    fun cell(article: String?, form: String) = when {
+        form.isEmpty() -> "–"
+        article == null -> form.replace("/", SEPARATOR)
+        else -> "$article ${form.replace("/", SEPARATOR)}"
+    }
+    return FormTable(
+        "Declinación",
+        listOf("Singular", "Plural"),
+        CASES.mapIndexed { i, case ->
+            case to listOf(cell(singular?.get(i), cells[i]), cell(ARTICLES.getValue('p')[i], cells[4 + i]))
+        },
+    )
+}
+
+/** German adjective: strong, weak and mixed declension from the inflection stem ("dunkl", "schön"). */
+fun adjectiveTables(stem: String): List<FormTable> {
+    if (stem.isEmpty()) return emptyList()
+    val columns = listOf("Mask.", "Fem.", "Neutr.", "Plural")
+    return ENDINGS.map { (name, endings) ->
+        FormTable(
+            name,
+            columns,
+            CASES.mapIndexed { i, case -> case to endings[i].split(' ').map { stem + it } },
+        )
+    }
+}
+
+private val ARTICLES = mapOf(
+    'm' to listOf("der", "des", "dem", "den"),
+    'f' to listOf("die", "der", "der", "die"),
+    'n' to listOf("das", "des", "dem", "das"),
+    'p' to listOf("die", "der", "den", "die"),
+)
+
+private val ENDINGS = listOf(
+    "Sin artículo (fuerte)" to listOf("er e es e", "en er en er", "em er em en", "en e es e"),
+    "Con der/die/das (débil)" to listOf("e e e en", "en en en en", "en en en en", "en e e en"),
+    "Con ein/kein/mein (mixta)" to listOf("er e es en", "en en en en", "en en en en", "en e es en"),
+)

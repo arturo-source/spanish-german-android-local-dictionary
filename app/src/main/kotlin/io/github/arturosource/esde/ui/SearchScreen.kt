@@ -1,0 +1,197 @@
+package io.github.arturosource.esde.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.arturosource.esde.DictionaryState
+import io.github.arturosource.esde.R
+import io.github.arturosource.esde.core.Headword
+
+private const val HISTORY = 0
+private const val SAVED = 1
+
+@Composable
+fun SearchScreen(model: SearchViewModel, openEntry: (Int, String?) -> Unit, openAbout: () -> Unit) {
+    val results by model.results.collectAsStateWithLifecycle()
+    val state by model.repository.state.collectAsStateWithLifecycle()
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = remember { FocusRequester() }
+    var firstTime by rememberSaveable { mutableIntStateOf(1) }
+
+    LaunchedEffect(Unit) {
+        if (firstTime == 1) { // ready to type on launch, but do not reopen the keyboard when coming back
+            firstTime = 0
+            focus.requestFocus()
+        }
+    }
+
+    fun open(id: Int, form: String?) {
+        keyboard?.hide()
+        openEntry(id, form)
+    }
+
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.statusBarsPadding()) {
+            SearchField(
+                model = model,
+                focus = focus,
+                onSearch = { results?.hits?.firstOrNull()?.let { open(it.headword.id, it.form) } },
+                openAbout = openAbout,
+            )
+            (state as? DictionaryState.Preparing)?.progress?.let { FirstRun(it) }
+            if (state == DictionaryState.Failed) {
+                EmptyMessage("No se ha podido preparar el diccionario. Comprueba que quedan unos 100 MB libres y vuelve a abrir la app.")
+            }
+            val bottom = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues()
+            when (val current = results) {
+                null -> Collections(model, bottom, ::open)
+                else -> ResultList(current, bottom, ::open)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(model: SearchViewModel, focus: FocusRequester, onSearch: () -> Unit, openAbout: () -> Unit) {
+    TextField(
+        state = model.query,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .focusRequester(focus)
+            .testTag("search"),
+        placeholder = { Text("Buscar en español o alemán") },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        trailingIcon = {
+            if (model.query.text.isEmpty()) {
+                IconButton(openAbout) { Icon(painterResource(R.drawable.ic_info), "Acerca de") }
+            } else {
+                IconButton({
+                    model.clear()
+                    focus.requestFocus()
+                }) { Icon(painterResource(R.drawable.ic_close), "Borrar") }
+            }
+        },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Search,
+        ),
+        onKeyboardAction = { onSearch() },
+    )
+}
+
+@Composable
+private fun FirstRun(progress: Float) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Text("Preparando el diccionario (solo la primera vez)…", style = MaterialTheme.typography.bodyMedium)
+        LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun ResultList(results: Results, padding: PaddingValues, open: (Int, String?) -> Unit) {
+    if (results.hits.isEmpty()) {
+        EmptyMessage("Sin resultados para «${results.query}»")
+        return
+    }
+    val list = rememberLazyListState()
+    LaunchedEffect(results.query) { list.scrollToItem(0) }
+    LazyColumn(Modifier.fillMaxSize().testTag("results"), state = list, contentPadding = padding) {
+        items(results.hits, key = { it.headword.id }, contentType = { 0 }) { hit ->
+            WordRow(hit.headword, onClick = { open(hit.headword.id, hit.form) }, form = hit.form)
+        }
+    }
+}
+
+@Composable
+private fun Collections(model: SearchViewModel, padding: PaddingValues, open: (Int, String?) -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(HISTORY) }
+    val history by model.repository.history.collectAsStateWithLifecycle()
+    val saved by model.repository.saved.collectAsStateWithLifecycle()
+
+    PrimaryTabRow(tab) {
+        Tab(tab == HISTORY, onClick = { tab = HISTORY }, text = { Text("Historial") })
+        Tab(tab == SAVED, onClick = { tab = SAVED }, text = { Text("Guardadas") })
+    }
+    val words = (if (tab == HISTORY) history else saved) ?: return // still loading: a few milliseconds
+    if (words.isEmpty()) {
+        EmptyMessage(
+            if (tab == HISTORY) "Aquí aparecerán las palabras que consultes." else "Guarda una palabra con el marcador de su ficha.",
+        )
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        if (tab == HISTORY) {
+            item(key = "clear", contentType = 1) {
+                Column(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalAlignment = Alignment.End) {
+                    TextButton(model.repository::clearHistory) { Text("Borrar historial") }
+                }
+            }
+        }
+        items(words, key = { it.key() }, contentType = { 0 }) { word ->
+            WordRow(word, onClick = { model.openStored(word, open) }, modifier = Modifier.animateItem()) {
+                val history = tab == HISTORY
+                IconButton({ if (history) model.repository.removeFromHistory(word) else model.repository.setSaved(word, false) }) {
+                    Icon(
+                        painterResource(if (history) R.drawable.ic_close else R.drawable.ic_bookmark),
+                        contentDescription = if (history) "Quitar del historial" else "Quitar de guardadas",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun Headword.key() = "$lang/$pos/${gender.code}/$word"

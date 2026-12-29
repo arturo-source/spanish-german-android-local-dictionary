@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Installs the minified release APK on the running emulator, checks that it works and measures start-up.
+set -euo pipefail
+apk="$1"; out="$2"; mkdir -p "$out"
+pkg=io.github.arturosource.esde
+adb uninstall $pkg >/dev/null 2>&1 || true
+adb install "$apk"
+start() { adb shell am start -W -n $pkg/.MainActivity | awk -F': ' '/TotalTime/{print $2}' | tr -d '\r'; }
+
+{
+  echo "first launch (unpacks the dictionary): $(start) ms until the first frame"
+  sleep 15
+  adb shell pidof $pkg >/dev/null || { echo "the app crashed"; adb logcat -d -t 300; exit 1; }
+  adb shell cmd package compile -m speed-profile -f $pkg >/dev/null
+  times=()
+  for _ in $(seq 10); do adb shell am force-stop $pkg; sleep 1; times+=("$(start)"); done
+  echo "cold start, 10 runs: ${times[*]} ms, median $(printf '%s\n' "${times[@]}" | sort -n | sed -n 5p) ms"
+} | tee "$out/startup.txt"
+
+adb shell input text gegangen; sleep 2
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml "$out/ui.xml" >/dev/null
+adb exec-out screencap -p > "$out/release.png"
+grep -q "gehen" "$out/ui.xml" || { echo "the release build did not find 'gegangen'"; adb logcat -d -t 300; exit 1; }
+echo "release build OK"
