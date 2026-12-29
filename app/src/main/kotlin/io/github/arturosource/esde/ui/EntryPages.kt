@@ -1,6 +1,5 @@
 package io.github.arturosource.esde.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,8 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -30,6 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -252,6 +256,12 @@ fun ConjugationPage(table: VerbTable, form: String?, padding: PaddingValues) {
     }
 }
 
+/** Background a little wider than the row, so that the text stays aligned with the others. */
+private fun Modifier.highlight(color: Color) = drawBehind {
+    val margin = 8.dp.toPx()
+    drawRoundRect(color, Offset(-margin, 0f), Size(size.width + 2 * margin, size.height), CornerRadius(margin))
+}
+
 @Composable
 private fun TenseCard(tense: Tense, highlighted: String?) {
     TableCard(tense.name) {
@@ -260,7 +270,7 @@ private fun TenseCard(tense: Tense, highlighted: String?) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (match) Modifier.background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.small) else Modifier)
+                    .then(if (match) Modifier.highlight(MaterialTheme.colorScheme.tertiaryContainer) else Modifier)
                     .padding(vertical = 4.dp),
             ) {
                 Text(

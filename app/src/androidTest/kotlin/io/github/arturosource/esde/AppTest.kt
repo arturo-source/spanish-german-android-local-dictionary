@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -135,11 +136,12 @@ class AppTest {
     fun queriesAreFast() = runBlocking {
         val queries = listOf("a", "ha", "haus", "schne", "comer", "fuimos", "gegangen", "guten mor")
         val report = StringBuilder("device: ${android.os.Build.MODEL}, API ${android.os.Build.VERSION.SDK_INT}\n")
+        val slow = mutableListOf<String>()
         for (q in queries) {
             repeat(30) { repository.search(q) }
             val times = List(100) { System.nanoTime().let { t -> repository.search(q); System.nanoTime() - t } }.sorted()
             report.append("search %-10s median %6.2f ms  p95 %6.2f ms\n".format(q, times[50] / 1e6, times[95] / 1e6))
-            assert(times[50] < 16_000_000) { "$q took ${times[50] / 1e6} ms" }
+            if (times[50] >= 16_000_000) slow += "$q took ${times[50] / 1e6} ms"
         }
         val id = repository.search("gehen").first().headword.id
         val times = List(100) { System.nanoTime().let { t -> repository.entry(id); System.nanoTime() - t } }.sorted()
@@ -147,6 +149,6 @@ class AppTest {
         println(report)
         InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
             ?.let { File(it, "performance.txt").writeText(report.toString()) }
-        Unit
+        assertTrue(slow.joinToString(), slow.isEmpty()) // one frame at 60 Hz
     }
 }
