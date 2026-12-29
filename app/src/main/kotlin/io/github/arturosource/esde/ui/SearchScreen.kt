@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -54,7 +55,7 @@ private const val HISTORY = 0
 private const val SAVED = 1
 
 @Composable
-fun SearchScreen(model: SearchViewModel, openEntry: (Int, String?) -> Unit, openAbout: () -> Unit) {
+fun SearchScreen(model: SearchViewModel, openEntry: (Int, String?) -> Unit, openAbout: () -> Unit, openReview: () -> Unit) {
     val results by model.results.collectAsStateWithLifecycle()
     val state by model.repository.state.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -87,7 +88,10 @@ fun SearchScreen(model: SearchViewModel, openEntry: (Int, String?) -> Unit, open
             }
             val bottom = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues()
             when (val current = results) {
-                null -> Collections(model, bottom, ::open)
+                null -> Collections(model, bottom, ::open, openReview = {
+                    keyboard?.hide()
+                    openReview()
+                })
                 else -> ResultList(current, bottom, ::open)
             }
         }
@@ -154,10 +158,16 @@ private fun ResultList(results: Results, padding: PaddingValues, open: (Int, Str
 }
 
 @Composable
-private fun Collections(model: SearchViewModel, padding: PaddingValues, open: (Int, String?) -> Unit) {
+private fun Collections(
+    model: SearchViewModel,
+    padding: PaddingValues,
+    open: (Int, String?) -> Unit,
+    openReview: () -> Unit,
+) {
     var tab by rememberSaveable { mutableIntStateOf(HISTORY) }
     val history by model.repository.history.collectAsStateWithLifecycle()
     val saved by model.repository.saved.collectAsStateWithLifecycle()
+    val due by model.dueCount.collectAsStateWithLifecycle(0)
 
     PrimaryTabRow(tab) {
         TextTab("Historial", tab == HISTORY) { tab = HISTORY }
@@ -176,6 +186,14 @@ private fun Collections(model: SearchViewModel, padding: PaddingValues, open: (I
                 Column(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalAlignment = Alignment.End) {
                     TextButton(model.repository::clearHistory) { Text("Borrar historial") }
                 }
+            }
+        } else {
+            item(key = "review", contentType = 2) {
+                FilledTonalButton(
+                    openReview,
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("review"),
+                    enabled = due > 0,
+                ) { Text(if (due > 0) "Repasar ($due)" else "Todo repasado por hoy") }
             }
         }
         items(words, key = { it.key() }, contentType = { 0 }) { word ->

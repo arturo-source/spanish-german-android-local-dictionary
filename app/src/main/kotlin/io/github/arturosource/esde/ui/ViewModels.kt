@@ -11,12 +11,15 @@ import io.github.arturosource.esde.Repository
 import io.github.arturosource.esde.core.Headword
 import io.github.arturosource.esde.core.Hit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class Results(val query: String, val hits: List<Hit>)
@@ -30,12 +33,36 @@ class SearchViewModel(val repository: Repository) : ViewModel() {
         .mapLatest { text -> if (text.isBlank()) null else Results(text.trim(), repository.search(text)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Counted again every time the screen comes back, because words become due as time goes by. */
+    val dueCount: Flow<Int> = repository.saved.map { repository.dueWords().size }
+
     fun setQuery(text: String) = query.setTextAndPlaceCursorAtEnd(text)
 
     fun clear() = query.clearText()
 
     fun openStored(word: Headword, open: (Int, String?) -> Unit) {
         viewModelScope.launch { repository.resolve(word)?.let { open(it, null) } }
+    }
+}
+
+/** One review session: words that were not known come back at the end until they are. */
+class ReviewViewModel(private val repository: Repository) : ViewModel() {
+    data class Session(val queue: List<Headword>, val revealed: Boolean = false, val done: Int = 0)
+
+    val session: StateFlow<Session?> field = MutableStateFlow<Session?>(null)
+
+    init {
+        viewModelScope.launch { session.value = Session(repository.dueWords()) }
+    }
+
+    fun reveal() = session.update { it?.copy(revealed = true) }
+
+    fun answer(known: Boolean) {
+        val current = session.value ?: return
+        val word = current.queue.firstOrNull() ?: return
+        repository.recordReview(word, known)
+        val rest = current.queue.drop(1)
+        session.value = if (known) Session(rest, done = current.done + 1) else Session(rest + word, done = current.done)
     }
 }
 
