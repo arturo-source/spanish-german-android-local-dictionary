@@ -19,6 +19,7 @@ Está hecho en Kotlin y pensado para que todo sea instantáneo.
 - **Resto de palabras**: traducciones, acepciones, sinónimos, antónimos, expresiones, plural, declinación de sustantivos
   y adjetivos.
 - **Pronunciación** (AFI; en español, la de España), **género** (masculino, femenino, neutro) y **categoría gramatical**.
+- **Colores por género** en los sustantivos alemanes: *der* azul, *die* rojo, *das* verde.
 - **Frases de ejemplo** reales con su traducción.
 - **Español de España primero**: *Kartoffel* → *patata*, *Handy* → *móvil*. Las variantes americanas aparecen marcadas
   con «Am.».

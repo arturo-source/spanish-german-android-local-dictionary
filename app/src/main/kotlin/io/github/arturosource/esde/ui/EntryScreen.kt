@@ -50,7 +50,7 @@ fun EntryScreen(model: EntryViewModel, form: String?, openEntry: (Int, String?) 
                     val word = entry?.headword
                     if (word != null) Column {
                         Text(
-                            word.title(),
+                            colorArticle(word.title(), word.gender, word.lang, LocalGenderColors.current),
                             modifier = Modifier.testTag("title"),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
