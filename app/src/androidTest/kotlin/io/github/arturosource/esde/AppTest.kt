@@ -1,8 +1,11 @@
 package io.github.arturosource.esde
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
@@ -21,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -126,8 +131,8 @@ class AppTest {
     @Test
     fun sourcesAreCredited() {
         rule.onNodeWithTag("search").performTextReplacement("")
-        rule.onNodeWithContentDescription("Acerca de").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("Tatoeba"), TIMEOUT)
+        rule.onNodeWithContentDescription("Ajustes").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Acerca de"), TIMEOUT)
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("WikDict"))
         rule.onNodeWithText("WikDict").assertIsDisplayed()
     }
@@ -150,5 +155,20 @@ class AppTest {
         InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
             ?.let { File(it, "performance.txt").writeText(report.toString()) }
         assertTrue(slow.joinToString(), slow.isEmpty()) // one frame at 60 Hz
+    }
+
+    @Test
+    fun themeCanBeChanged() {
+        fun background() = rule.onRoot().captureToImage().toPixelMap()[2, 400].luminance()
+        rule.onNodeWithTag("search").performTextReplacement("")
+        rule.onNodeWithContentDescription("Ajustes").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Oscuro"), TIMEOUT)
+        rule.onNodeWithText("Claro").performClick()
+        rule.waitUntil(TIMEOUT) { background() > 0.7f }
+        rule.onNodeWithText("Oscuro").performClick()
+        rule.waitUntil(TIMEOUT) { background() < 0.1f }
+        screenshot("8-settings")
+        rule.onNodeWithText("Sistema").performClick()
+        assertEquals(ThemeMode.SYSTEM, repository.settings.appearance.value.mode)
     }
 }

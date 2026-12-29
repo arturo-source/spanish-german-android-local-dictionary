@@ -107,7 +107,7 @@ private fun SearchField(model: SearchViewModel, focus: FocusRequester, onSearch:
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (model.query.text.isEmpty()) {
-                IconButton(openAbout) { Icon(painterResource(R.drawable.ic_info), "Acerca de") }
+                IconButton(openAbout) { Icon(painterResource(R.drawable.ic_settings), "Ajustes") }
             } else {
                 IconButton({
                     model.clear()
