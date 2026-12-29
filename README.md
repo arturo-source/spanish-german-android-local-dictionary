@@ -113,7 +113,8 @@ gzip -9 -n -c data/dictionary.db > app/src/main/assets/dictionary.bin
    ```
    Los otros dos secretos son `SIGNING_PASSWORD` y `SIGNING_ALIAS` (`esde`).
 2. Cambia `app.version` en `gradle.properties`.
-3. `git tag v1.0.0 && git push origin v1.0.0`. El workflow `release.yml` compila, firma y publica el APK.
+3. En *Actions → Release*, pulsa **Run workflow**. Compila, firma y publica el APK. También se lanza al subir un tag:
+   `git tag v1.0.0 && git push origin v1.0.0`.
 
 ## Licencia
 
