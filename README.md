@@ -112,9 +112,9 @@ gzip -9 -n -c data/dictionary.db > app/src/main/assets/dictionary.bin
    base64 -w0 release.keystore   # -> SIGNING_KEYSTORE_BASE64
    ```
    Los otros dos secretos son `SIGNING_PASSWORD` y `SIGNING_ALIAS` (`esde`).
-2. Cambia `app.version` en `gradle.properties`.
-3. En *Actions → Release*, pulsa **Run workflow**. Compila, firma y publica el APK. También se lanza al subir un tag:
-   `git tag v1.0.0 && git push origin v1.0.0`.
+2. En *Actions → Release*, pulsa **Run workflow** y elige el tipo de versión. El número se calcula solo a partir de la
+   última release: `minor` si hay funciones nuevas (1.2.3 → 1.3.0), `patch` si solo hay correcciones (1.2.4) y `major` si
+   es un gran cambio (2.0.0). También se puede elegir a mano con un tag: `git tag v1.3.0 && git push origin v1.3.0`.
 
 ## Licencia
 
