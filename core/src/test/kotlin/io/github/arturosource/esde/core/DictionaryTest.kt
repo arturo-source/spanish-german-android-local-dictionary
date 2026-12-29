@@ -69,7 +69,10 @@ class DictionaryTest {
         assertEquals("casa", dictionary.headword(detail.translations.first().id)!!.word)
         assertTrue(detail.senses.any { it.synonyms.isNotEmpty() })
         val table = nounTable(haus.gender, detail.declension)!!
-        assertEquals("Genitiv" to listOf("des Hauses", "der Häuser"), table.rows[1])
+        assertEquals(listOf("Nominativ", "Akkusativ", "Dativ", "Genitiv"), table.rows.map { it.first })
+        assertEquals(listOf("das Haus", "die Häuser"), table.rows[1].second)
+        assertEquals("den Häusern", table.rows[2].second[1])
+        assertEquals(listOf("des Hauses", "der Häuser"), table.rows[3].second)
         assertTrue(dictionary.examples(detail.exampleIds).all { it.es.isNotEmpty() && it.de.isNotEmpty() })
         assertTrue(detail.exampleIds.isNotEmpty())
     }

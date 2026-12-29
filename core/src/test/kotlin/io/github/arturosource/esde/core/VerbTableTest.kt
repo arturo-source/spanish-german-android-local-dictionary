@@ -61,6 +61,6 @@ class VerbTableTest {
         val stem = dictionary.detail(entry(Lang.DE, "schön", Pos.ADJECTIVE))!!.adjective
         assertEquals(listOf("schöner", "am schönsten", "schön"), stem)
         assertEquals(listOf("schöner", "schöne", "schönes", "schöne"), adjectiveTables(stem[2])[0].rows[0].second)
-        assertEquals(listOf("schönen", "schöne", "schöne", "schönen"), adjectiveTables(stem[2])[1].rows[3].second)
+        assertEquals(listOf("schönen", "schöne", "schöne", "schönen"), adjectiveTables(stem[2])[1].rows[1].second)
     }
 }
