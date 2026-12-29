@@ -4,7 +4,7 @@ import android.net.Uri
 import androidx.activity.BackEventCompat
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -34,7 +34,8 @@ private const val BACK_MILLIS = 120
 private fun goBack(fromRight: Boolean = false): ExitTransition =
     scaleOut(tween(BACK_MILLIS, easing = LinearOutSlowInEasing), targetScale = 0.9f) +
         slideOutHorizontally(tween(BACK_MILLIS, easing = LinearOutSlowInEasing)) { if (fromRight) -it / 5 else it / 5 } +
-        fadeOut(tween(BACK_MILLIS, easing = FastOutLinearInEasing))
+        // Only in the second half: until then the finger may be holding it, and two texts on top of each other are a mess.
+        fadeOut(tween(BACK_MILLIS / 2, delayMillis = BACK_MILLIS / 2, easing = LinearEasing))
 
 @Composable
 fun AppNavigation(repository: Repository, externalQuery: String?, onExternalQueryUsed: () -> Unit) {
