@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -106,6 +107,17 @@ fun WordRow(
         }
         trailing()
     }
+}
+
+/** The default colours do not tell the selected tab apart from the others. */
+@Composable
+fun TextTab(title: String, selected: Boolean, onClick: () -> Unit) {
+    Tab(
+        selected,
+        onClick,
+        text = { Text(title, maxLines = 1) },
+        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

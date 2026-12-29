@@ -12,7 +12,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -102,11 +101,9 @@ private fun EntryPages(entry: Entry, form: String?, padding: PaddingValues, open
         if (pages.size > 1) {
             PrimaryTabRow(pager.currentPage) {
                 pages.forEachIndexed { i, page ->
-                    Tab(
-                        selected = pager.currentPage == i,
-                        onClick = { scope.launch { pager.animateScrollToPage(i) } },
-                        text = { Text(page.title, maxLines = 1) },
-                    )
+                    TextTab(page.title, selected = pager.currentPage == i) {
+                        scope.launch { pager.animateScrollToPage(i) }
+                    }
                 }
             }
         }

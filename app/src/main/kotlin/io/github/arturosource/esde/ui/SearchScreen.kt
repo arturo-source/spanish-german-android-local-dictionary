@@ -23,7 +23,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -161,8 +160,8 @@ private fun Collections(model: SearchViewModel, padding: PaddingValues, open: (I
     val saved by model.repository.saved.collectAsStateWithLifecycle()
 
     PrimaryTabRow(tab) {
-        Tab(tab == HISTORY, onClick = { tab = HISTORY }, text = { Text("Historial") })
-        Tab(tab == SAVED, onClick = { tab = SAVED }, text = { Text("Guardadas") })
+        TextTab("Historial", tab == HISTORY) { tab = HISTORY }
+        TextTab("Guardadas", tab == SAVED) { tab = SAVED }
     }
     val words = (if (tab == HISTORY) history else saved) ?: return // still loading: a few milliseconds
     if (words.isEmpty()) {
