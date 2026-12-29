@@ -17,8 +17,14 @@ start() { adb shell am start -W -n $pkg/.MainActivity | awk -F': ' '/TotalTime/{
   echo "cold start, 10 runs: ${times[*]} ms, median $(printf '%s\n' "${times[@]}" | sort -n | sed -n 5p) ms"
 } | tee "$out/startup.txt"
 
-adb shell input text gegangen; sleep 2
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml "$out/ui.xml" >/dev/null
+adb shell input text gegangen
+found=no
+for _ in $(seq 15); do
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
+  adb pull /sdcard/ui.xml "$out/ui.xml" >/dev/null
+  if grep -q "gehen" "$out/ui.xml"; then found=yes; break; fi
+done
 adb exec-out screencap -p > "$out/release.png"
-grep -q "gehen" "$out/ui.xml" || { echo "the release build did not find 'gegangen'"; adb logcat -d -t 300; exit 1; }
+[ $found = yes ] || { echo "the release build did not find 'gegangen'"; adb logcat -d -t 300; exit 1; }
 echo "release build OK"

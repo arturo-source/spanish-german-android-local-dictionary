@@ -5,7 +5,9 @@ Está hecho en Kotlin y pensado para que todo sea instantáneo.
 
 **[Descargar el APK](https://github.com/arturo-source/spanish-german-android-local-dictionary/releases/latest)** (Android 8 o posterior)
 
-<!-- screenshots -->
+| Búsqueda | Sustantivo | Verbo | Ejemplos | Historial |
+|---|---|---|---|---|
+| ![Búsqueda](docs/screenshots/search.png) | ![Sustantivo](docs/screenshots/noun.png) | ![Verbo](docs/screenshots/verb.png) | ![Ejemplos](docs/screenshots/examples.png) | ![Historial](docs/screenshots/history.png) |
 
 ## Qué hace
 
