@@ -87,6 +87,23 @@ class AppTest {
     }
 
     @Test
+    fun backGestureShowsThePreviousScreenBelow() {
+        open("Haus")
+        val back = rule.activity.onBackPressedDispatcher
+        fun gesture(progress: Float) =
+            androidx.activity.BackEventCompat(300f * progress, 800f, progress, androidx.activity.BackEventCompat.EDGE_LEFT)
+        rule.runOnUiThread { back.dispatchOnBackStarted(gesture(0f)) }
+        rule.waitForIdle()
+        rule.runOnUiThread { back.dispatchOnBackProgressed(gesture(0.5f)) }
+        screenshot("9-back-gesture")
+        rule.onNodeWithTag("title").assertExists()
+        rule.onNodeWithTag("search").assertExists()
+        rule.runOnUiThread { back.onBackPressed() }
+        rule.waitUntilDoesNotExist(hasTestTag("title"), TIMEOUT)
+        rule.onNodeWithTag("search").assertIsDisplayed()
+    }
+
+    @Test
     fun conjugatedFormOpensTheVerbTables() {
         search("fuimos")
         rule.onNodeWithText("fuimos → ir", substring = true).performClick()
