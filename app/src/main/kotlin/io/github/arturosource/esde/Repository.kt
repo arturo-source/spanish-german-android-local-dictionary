@@ -48,6 +48,7 @@ class Repository(private val context: Context) {
     private val userThread = thread("user-data")
     private val scope = CoroutineScope(SupervisorJob())
     private val driver = BundledSQLiteDriver()
+    val settings = Settings(context)
 
     private val dictionary = CompletableDeferred<Dictionary>()
     private val userData by lazy {

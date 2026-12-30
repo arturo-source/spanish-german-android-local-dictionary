@@ -26,6 +26,7 @@ Está hecho en Kotlin y pensado para que todo sea instantáneo.
   con «Am.».
 - **Historial** y **palabras guardadas**.
 - Selecciona texto en cualquier app y elige «Diccionario ES·DE» en el menú.
+- **Tema** claro, oscuro o el del sistema, con los colores de tu fondo de pantalla (Android 12) o los de la app.
 
 ## Datos
 

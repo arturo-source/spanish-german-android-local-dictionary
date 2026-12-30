@@ -1,7 +1,6 @@
 package io.github.arturosource.esde.ui
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -46,10 +45,9 @@ val LocalGenderColors = staticCompositionLocalOf { LightGenders }
 
 /** System colours (Material You) and system light/dark mode; own palette before Android 12. */
 @Composable
-fun EsdeTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun EsdeTheme(dark: Boolean, wallpaperColors: Boolean, content: @Composable () -> Unit) {
     val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+        wallpaperColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             LocalContext.current.let { if (dark) dynamicDarkColorScheme(it) else dynamicLightColorScheme(it) }
         dark -> Dark
         else -> Light

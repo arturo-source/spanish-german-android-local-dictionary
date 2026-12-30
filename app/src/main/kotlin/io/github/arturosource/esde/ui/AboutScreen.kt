@@ -44,6 +44,7 @@ private val Sources = listOf(
     ),
 )
 
+/** Settings, and below them the credits of the sources, which have to be easy to find. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(repository: Repository, back: () -> Unit) {
@@ -53,14 +54,16 @@ fun AboutScreen(repository: Repository, back: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Acerca de") },
+                title = { Text("Ajustes") },
                 navigationIcon = { IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Volver") } },
             )
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            item { AppearanceSettings(repository.settings) }
+            item { SectionTitle("Acerca de") }
             item {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
                     Text("Diccionario ES·DE ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge)
                     Text(facts, style = MaterialTheme.typography.bodyMedium)
                     Text(
