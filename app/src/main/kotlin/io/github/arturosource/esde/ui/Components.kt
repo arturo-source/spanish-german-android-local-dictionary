@@ -15,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -26,41 +28,71 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.arturosource.esde.R
 import io.github.arturosource.esde.core.Gender
 import io.github.arturosource.esde.core.Headword
 import io.github.arturosource.esde.core.Lang
 import io.github.arturosource.esde.core.Pos
 
+@Composable
+fun Pos.label(): String = when (this) {
+    Pos.NOUN -> stringResource(R.string.pos_noun)
+    Pos.NAME -> stringResource(R.string.pos_name)
+    Pos.VERB -> stringResource(R.string.pos_verb)
+    Pos.ADJECTIVE -> stringResource(R.string.pos_adjective)
+    Pos.ADVERB -> stringResource(R.string.pos_adverb)
+    Pos.PRONOUN -> stringResource(R.string.pos_pronoun)
+    Pos.PREPOSITION -> stringResource(R.string.pos_preposition)
+    Pos.CONJUNCTION -> stringResource(R.string.pos_conjunction)
+    Pos.INTERJECTION -> stringResource(R.string.pos_interjection)
+    Pos.NUMERAL -> stringResource(R.string.pos_numeral)
+    Pos.DETERMINER -> stringResource(R.string.pos_determiner)
+    Pos.PARTICLE -> stringResource(R.string.pos_particle)
+    Pos.PHRASE -> stringResource(R.string.pos_phrase)
+    Pos.CONTRACTION -> stringResource(R.string.pos_contraction)
+    Pos.ABBREVIATION -> stringResource(R.string.pos_abbreviation)
+    Pos.PREFIX -> stringResource(R.string.pos_prefix)
+    Pos.SUFFIX -> stringResource(R.string.pos_suffix)
+    Pos.OTHER -> ""
+}
+
+@Composable
+private fun Gender.label(): String = code.map {
+    stringResource(if (it == 'm') R.string.masculine else if (it == 'f') R.string.feminine else R.string.neuter)
+}.joinToString(" / ")
+
 /** "sustantivo neutro", "verbo"... */
-fun Headword.grammar(): String = listOf(pos.label, gender.label).filter { it.isNotEmpty() }.joinToString(" ")
+@Composable
+fun Headword.grammar(): String {
+    val pos = pos.label()
+    val gender = gender.label()
+    return if (pos.isEmpty() || gender.isEmpty()) pos + gender else stringResource(R.string.pos_and_gender, pos, gender)
+}
 
-/** German nouns are always shown with their article: "das Haus". */
+/** Nouns are always shown with their article: "das Haus", "la casa". */
 fun withArticle(word: String, gender: Gender, lang: Lang): String {
-    val article = gender.article(lang)
-    return if (article.isEmpty() || (lang == Lang.DE && word.startsWith("$article "))) word else "$article $word"
+    val article = gender.article(lang, word)
+    return if (article.isEmpty() || word.startsWith("$article ")) word else "$article $word"
 }
 
-fun Headword.title(): String = if (pos == Pos.NOUN && lang == Lang.DE) withArticle(word, gender, lang) else word
+fun Headword.title(): String = if (pos == Pos.NOUN) withArticle(word, gender, lang) else word
 
-/** The same text with the German article in the colour of its gender. */
-fun colorArticle(text: String, gender: Gender, lang: Lang, colors: GenderColors): AnnotatedString {
-    val color = colors.of(gender)
-    val article = gender.article(lang)
-    if (lang != Lang.DE || color == null || !text.startsWith("$article ")) return AnnotatedString(text)
-    return buildAnnotatedString {
-        withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(article) }
-        append(text.substring(article.length))
-    }
-}
+@Composable
+fun Headword.colorTitle(): AnnotatedString = colorWord(title(), gender, LocalGenderColors.current)
+
+/** The whole text in the colour of its gender. "el agua" is red: the article does not change the gender. */
+fun colorWord(text: String, gender: Gender, colors: GenderColors): AnnotatedString =
+    AnnotatedString(text, SpanStyle(color = colors.of(gender) ?: Color.Unspecified))
 
 @Composable
 fun LangBadge(lang: Lang, modifier: Modifier = Modifier) {
     val spanish = lang == Lang.ES
+    val name = stringResource(if (spanish) R.string.spanish else R.string.german)
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .width(34.dp)
-            .semantics(mergeDescendants = true) { contentDescription = if (spanish) "español" else "alemán" },
+            .semantics(mergeDescendants = true) { contentDescription = name },
         shape = MaterialTheme.shapes.small,
         color = if (spanish) colors.primaryContainer else colors.tertiaryContainer,
         contentColor = if (spanish) colors.onPrimaryContainer else colors.onTertiaryContainer,
@@ -85,7 +117,6 @@ fun WordRow(
     trailing: @Composable () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val genders = LocalGenderColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -101,7 +132,7 @@ fun WordRow(
                     if (form != null && !form.equals(word.word, ignoreCase = true)) {
                         withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append("$form → ") }
                     }
-                    append(colorArticle(word.title(), word.gender, word.lang, genders))
+                    append(word.colorTitle())
                     withStyle(SpanStyle(color = colors.onSurfaceVariant, fontSize = MaterialTheme.typography.bodySmall.fontSize)) {
                         append("  " + word.grammar())
                     }

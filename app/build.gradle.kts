@@ -54,7 +54,11 @@ android {
     }
 
     // dictionary.bin is already gzipped; storing it as is lets the app read it without a second inflate.
-    androidResources { noCompress += "bin" }
+    androidResources {
+        noCompress += "bin"
+        // Android 13 and later let the user choose the language of the app in the system settings.
+        generateLocaleConfig = true
+    }
 
     lint {
         warningsAsErrors = false

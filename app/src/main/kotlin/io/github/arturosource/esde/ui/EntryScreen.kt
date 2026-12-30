@@ -1,5 +1,6 @@
 package io.github.arturosource.esde.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,8 +35,8 @@ import io.github.arturosource.esde.core.adjectiveTables
 import io.github.arturosource.esde.core.nounTable
 import kotlinx.coroutines.launch
 
-private enum class Page(val title: String) {
-    MEANING("Significado"), CONJUGATION("Conjugación"), DECLENSION("Declinación"), EXAMPLES("Ejemplos")
+private enum class Page(@StringRes val title: Int) {
+    MEANING(R.string.meaning), CONJUGATION(R.string.conjugation), DECLENSION(R.string.declension), EXAMPLES(R.string.examples)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,7 +52,7 @@ fun EntryScreen(model: EntryViewModel, form: String?, openEntry: (Int, String?) 
                     val word = entry?.headword
                     if (word != null) Column {
                         Text(
-                            colorArticle(word.title(), word.gender, word.lang, LocalGenderColors.current),
+                            word.colorTitle(),
                             modifier = Modifier.testTag("title"),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -65,13 +67,13 @@ fun EntryScreen(model: EntryViewModel, form: String?, openEntry: (Int, String?) 
                         )
                     }
                 },
-                navigationIcon = { IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Volver") } },
+                navigationIcon = { IconButton(back) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) } },
                 actions = {
                     entry?.let { LangBadge(it.headword.lang) }
                     IconButton(model::toggleSaved) {
                         Icon(
                             painterResource(if (saved) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border),
-                            contentDescription = if (saved) "Quitar de guardadas" else "Guardar palabra",
+                            contentDescription = stringResource(if (saved) R.string.remove_saved else R.string.save_word),
                             tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -101,7 +103,7 @@ private fun EntryPages(entry: Entry, form: String?, padding: PaddingValues, open
         if (pages.size > 1) {
             PrimaryTabRow(pager.currentPage) {
                 pages.forEachIndexed { i, page ->
-                    TextTab(page.title, selected = pager.currentPage == i) {
+                    TextTab(stringResource(page.title), selected = pager.currentPage == i) {
                         scope.launch { pager.animateScrollToPage(i) }
                     }
                 }

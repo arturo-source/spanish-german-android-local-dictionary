@@ -1,6 +1,8 @@
 package io.github.arturosource.esde
 
+import android.app.LocaleManager
 import android.graphics.Bitmap
+import android.os.LocaleList
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -203,6 +206,25 @@ class AppTest {
         InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
             ?.let { File(it, "performance.txt").writeText(report.toString()) }
         assertTrue(slow.joinToString(), slow.isEmpty()) // one frame at 60 Hz
+    }
+
+    /** The language of the app follows the phone; Android 13 can also set it for one app, which is what this does. */
+    @Test
+    @SdkSuppress(minSdkVersion = 33)
+    fun germanInterface() {
+        val locales = rule.activity.getSystemService(LocaleManager::class.java)
+        try {
+            locales.applicationLocales = LocaleList.forLanguageTags("de")
+            rule.waitUntilAtLeastOneExists(hasText("Verlauf"), TIMEOUT)
+            open("agua")
+            rule.onNodeWithText("el agua").assertIsDisplayed()
+            rule.onNodeWithText("Substantiv, Femininum", substring = true).assertIsDisplayed()
+            rule.onNodeWithText("Übersetzungen").assertIsDisplayed()
+            rule.onNodeWithText("das Wasser").assertIsDisplayed()
+            screenshot("10-german")
+        } finally {
+            locales.applicationLocales = LocaleList.getEmptyLocaleList()
+        }
     }
 
     @Test

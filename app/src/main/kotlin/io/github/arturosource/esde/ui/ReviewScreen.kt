@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,8 +40,8 @@ fun ReviewScreen(model: ReviewViewModel, back: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Repasar") },
-                navigationIcon = { IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Volver") } },
+                title = { Text(stringResource(R.string.review)) },
+                navigationIcon = { IconButton(back) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) } },
             )
         },
     ) { padding ->
@@ -54,16 +56,16 @@ fun ReviewScreen(model: ReviewViewModel, back: () -> Unit) {
                 Modifier.fillMaxWidth(),
             )
             if (word == null) {
-                EmptyMessage("¡Listo! Las palabras que ya sabes tardarán cada vez más en volver a salir.")
+                EmptyMessage(stringResource(R.string.review_finished))
             } else {
                 Question(word, current.revealed, Modifier.weight(1f))
                 if (current.revealed) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton({ model.answer(false) }, Modifier.weight(1f)) { Text("No la sabía") }
-                        Button({ model.answer(true) }, Modifier.weight(1f)) { Text("La sabía") }
+                        OutlinedButton({ model.answer(false) }, Modifier.weight(1f)) { Text(stringResource(R.string.not_known)) }
+                        Button({ model.answer(true) }, Modifier.weight(1f)) { Text(stringResource(R.string.known)) }
                     }
                 } else {
-                    Button(model::reveal, Modifier.fillMaxWidth()) { Text("Ver respuesta") }
+                    Button(model::reveal, Modifier.fillMaxWidth()) { Text(stringResource(R.string.show_answer)) }
                 }
             }
         }
@@ -79,14 +81,14 @@ private fun Question(word: Headword, revealed: Boolean, modifier: Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             LangBadge(word.lang)
-            // The gender is part of what has to be remembered, so the article comes with the answer.
+            // The gender is part of what has to be remembered, so the article and the colour come with the answer.
             Text(
-                if (revealed) word.title() else word.word,
+                if (revealed) word.colorTitle() else AnnotatedString(word.word),
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
             )
             Text(
-                if (revealed) listOf(word.ipa, word.grammar()).filter { it.isNotEmpty() }.joinToString("  ·  ") else word.pos.label,
+                if (revealed) listOf(word.ipa, word.grammar()).filter { it.isNotEmpty() }.joinToString("  ·  ") else word.pos.label(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

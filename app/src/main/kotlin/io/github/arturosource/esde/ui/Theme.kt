@@ -26,7 +26,7 @@ private val Dark = darkColorScheme(
     tertiary = Color(0xFFF8BD2A), tertiaryContainer = Color(0xFF5B4300), onTertiaryContainer = Color(0xFFFFDF9F),
 )
 
-/** der = blue, die = red, das = green: the usual convention in German courses. */
+/** der = blue, die = red, das = green: the usual convention in German courses. Spanish nouns follow it as well. */
 @Immutable
 data class GenderColors(val masculine: Color, val feminine: Color, val neuter: Color) {
     fun of(gender: Gender): Color? = when (gender.code) {

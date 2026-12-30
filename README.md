@@ -20,7 +20,10 @@ Está hecho en Kotlin y pensado para que todo sea instantáneo.
 - **Resto de palabras**: traducciones, acepciones, sinónimos, antónimos, expresiones, plural, declinación de sustantivos
   y adjetivos.
 - **Pronunciación** (AFI; en español, la de España), **género** (masculino, femenino, neutro) y **categoría gramatical**.
-- **Colores por género** en los sustantivos alemanes: *der* azul, *die* rojo, *das* verde.
+- **Colores por género** en los sustantivos de los dos idiomas: masculino azul, femenino rojo, neutro verde. Siempre con su
+  artículo, también en los casos especiales: *el agua* (en rojo, porque es femenino), *las gafas*.
+- **Interfaz en español y en alemán**, según el idioma del móvil. Desde Android 13 también se puede elegir solo para esta
+  app en los ajustes del sistema.
 - **Frases de ejemplo** reales con su traducción.
 - **Español de España primero**: *Kartoffel* → *patata*, *Handy* → *móvil*. Las variantes americanas aparecen marcadas
   con «Am.».
