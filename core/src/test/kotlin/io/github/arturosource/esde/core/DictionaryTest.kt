@@ -72,8 +72,7 @@ class DictionaryTest {
     @Test
     fun nounDetail() {
         val haus = entry(Lang.DE, "Haus", Pos.NOUN)
-        assertEquals("das", haus.gender.article(Lang.DE))
-        assertEquals("neutro", haus.gender.label)
+        assertEquals("das", haus.gender.article(Lang.DE, haus.word))
         assertEquals("[haʊ̯s]", haus.ipa)
         val detail = dictionary.detail(haus)!!
         assertEquals("casa", detail.translations.first().word)

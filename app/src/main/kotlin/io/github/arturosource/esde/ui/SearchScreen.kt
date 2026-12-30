@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -84,7 +85,7 @@ fun SearchScreen(model: SearchViewModel, openEntry: (Int, String?) -> Unit, open
             )
             (state as? DictionaryState.Preparing)?.progress?.let { FirstRun(it) }
             if (state == DictionaryState.Failed) {
-                EmptyMessage("No se ha podido preparar el diccionario. Comprueba que quedan unos 100 MB libres y vuelve a abrir la app.")
+                EmptyMessage(stringResource(R.string.dictionary_failed))
             }
             val bottom = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues()
             when (val current = results) {
@@ -107,16 +108,16 @@ private fun SearchField(model: SearchViewModel, focus: FocusRequester, onSearch:
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .focusRequester(focus)
             .testTag("search"),
-        placeholder = { Text("Buscar en español o alemán") },
+        placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (model.query.text.isEmpty()) {
-                IconButton(openAbout) { Icon(painterResource(R.drawable.ic_settings), "Ajustes") }
+                IconButton(openAbout) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
             } else {
                 IconButton({
                     model.clear()
                     focus.requestFocus()
-                }) { Icon(painterResource(R.drawable.ic_close), "Borrar") }
+                }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear)) }
             }
         },
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -137,7 +138,7 @@ private fun SearchField(model: SearchViewModel, focus: FocusRequester, onSearch:
 @Composable
 private fun FirstRun(progress: Float) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
-        Text("Preparando el diccionario (solo la primera vez)…", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.preparing), style = MaterialTheme.typography.bodyMedium)
         LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(top = 8.dp))
     }
 }
@@ -145,7 +146,7 @@ private fun FirstRun(progress: Float) {
 @Composable
 private fun ResultList(results: Results, padding: PaddingValues, open: (Int, String?) -> Unit) {
     if (results.hits.isEmpty() && results.sentences.isEmpty()) {
-        EmptyMessage("Sin resultados para «${results.query}»")
+        EmptyMessage(stringResource(R.string.no_results, results.query))
         return
     }
     val list = rememberLazyListState()
@@ -155,7 +156,7 @@ private fun ResultList(results: Results, padding: PaddingValues, open: (Int, Str
             WordRow(hit.headword, onClick = { open(hit.headword.id, hit.form) }, form = hit.form)
         }
         if (results.sentences.isNotEmpty()) {
-            item(key = "sentences", contentType = 1) { SectionTitle("En frases") }
+            item(key = "sentences", contentType = 1) { SectionTitle(stringResource(R.string.in_sentences)) }
             items(results.sentences, contentType = { 2 }) { ExampleItem(it, spanishFirst = true) }
         }
     }
@@ -174,13 +175,13 @@ private fun Collections(
     val due by model.dueCount.collectAsStateWithLifecycle(0)
 
     PrimaryTabRow(tab) {
-        TextTab("Historial", tab == HISTORY) { tab = HISTORY }
-        TextTab("Guardadas", tab == SAVED) { tab = SAVED }
+        TextTab(stringResource(R.string.history), tab == HISTORY) { tab = HISTORY }
+        TextTab(stringResource(R.string.saved), tab == SAVED) { tab = SAVED }
     }
     val words = (if (tab == HISTORY) history else saved) ?: return // still loading: a few milliseconds
     if (words.isEmpty()) {
         EmptyMessage(
-            if (tab == HISTORY) "Aquí aparecerán las palabras que consultes." else "Guarda una palabra con el marcador de su ficha.",
+            stringResource(if (tab == HISTORY) R.string.history_empty else R.string.saved_empty),
         )
         return
     }
@@ -188,7 +189,7 @@ private fun Collections(
         if (tab == HISTORY) {
             item(key = "clear", contentType = 1) {
                 Column(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalAlignment = Alignment.End) {
-                    TextButton(model.repository::clearHistory) { Text("Borrar historial") }
+                    TextButton(model.repository::clearHistory) { Text(stringResource(R.string.clear_history)) }
                 }
             }
         } else {
@@ -197,7 +198,7 @@ private fun Collections(
                     openReview,
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("review"),
                     enabled = due > 0,
-                ) { Text(if (due > 0) "Repasar ($due)" else "Todo repasado por hoy") }
+                ) { Text(if (due > 0) stringResource(R.string.review_due, due) else stringResource(R.string.review_done_today)) }
             }
         }
         items(words, key = { it.key() }, contentType = { 0 }) { word ->
@@ -206,7 +207,7 @@ private fun Collections(
                 IconButton({ if (history) model.repository.removeFromHistory(word) else model.repository.setSaved(word, false) }) {
                     Icon(
                         painterResource(if (history) R.drawable.ic_close else R.drawable.ic_bookmark),
-                        contentDescription = if (history) "Quitar del historial" else "Quitar de guardadas",
+                        contentDescription = stringResource(if (history) R.string.remove_history else R.string.remove_saved),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

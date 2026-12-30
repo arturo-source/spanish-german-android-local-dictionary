@@ -27,12 +27,19 @@ class GenderColorsTest {
     }
 
     @Test
-    fun onlyGermanArticlesAreColoured() {
-        val haus = colorArticle("das Haus", Gender("n"), Lang.DE, LightGenders)
-        assertEquals("das Haus", haus.text)
-        assertEquals(LightGenders.neuter, haus.spanStyles.single().item.color)
-        assertEquals(3, haus.spanStyles.single().end)
-        assertTrue(colorArticle("la casa", Gender("f"), Lang.ES, LightGenders).spanStyles.isEmpty())
+    fun theWholeWordIsColoured() {
+        fun color(word: String, gender: String) = colorWord(word, Gender(gender), LightGenders).spanStyles.singleOrNull()
+        val haus = color("das Haus", "n")!!
+        assertEquals(LightGenders.neuter, haus.item.color)
+        assertEquals(0 to "das Haus".length, haus.start to haus.end)
+        assertEquals(LightGenders.feminine, color("el agua", "f")!!.item.color)
         assertNull(LightGenders.of(Gender("mf")))
+    }
+
+    @Test
+    fun nounsHaveAnArticle() {
+        assertEquals("das Wasser", withArticle("Wasser", Gender("n"), Lang.DE))
+        assertEquals("el agua", withArticle("agua", Gender("f"), Lang.ES))
+        assertEquals("Asia", withArticle("Asia", Gender("f"), Lang.ES))
     }
 }

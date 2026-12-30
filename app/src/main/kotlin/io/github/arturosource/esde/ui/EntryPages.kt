@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -46,6 +47,8 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.arturosource.esde.Entry
+import io.github.arturosource.esde.R
+import io.github.arturosource.esde.core.Declension
 import io.github.arturosource.esde.core.Example
 import io.github.arturosource.esde.core.FormTable
 import io.github.arturosource.esde.core.Lang
@@ -54,6 +57,7 @@ import io.github.arturosource.esde.core.Region
 import io.github.arturosource.esde.core.Sense
 import io.github.arturosource.esde.core.Tense
 import io.github.arturosource.esde.core.VerbTable
+import io.github.arturosource.esde.core.senseLabel
 import kotlinx.coroutines.launch
 
 private typealias Open = (Int, String?) -> Unit
@@ -65,33 +69,33 @@ fun MeaningPage(entry: Entry, padding: PaddingValues, open: Open) {
     val lang = entry.headword.lang
     val other = if (lang == Lang.ES) Lang.DE else Lang.ES
     val detail = entry.detail
+    val forms = entry.formsLine()
     LazyColumn(Modifier.fillMaxSize().testTag("meaning"), contentPadding = padding) {
         if (detail.translations.isNotEmpty()) {
-            item(contentType = "title") { SectionTitle("Traducciones") }
+            item(contentType = "title") { SectionTitle(stringResource(R.string.translations)) }
             item(contentType = "links") { Translations(detail.translations, other, open) }
         }
-        val forms = entry.formsLine()
         if (forms != null) {
             item(contentType = "forms") {
                 Text(forms, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (detail.senses.isNotEmpty()) {
-            item(contentType = "title") { SectionTitle(if (detail.senses.size == 1) "Definición" else "Acepciones") }
+            item(contentType = "title") { SectionTitle(stringResource(if (detail.senses.size == 1) R.string.definition else R.string.senses)) }
             itemsIndexed(detail.senses, contentType = { _, _ -> "sense" }) { i, sense ->
                 SenseItem(if (detail.senses.size > 1) i + 1 else null, sense, lang, other, open)
             }
         }
         if (detail.synonyms.isNotEmpty()) {
-            item(contentType = "title") { SectionTitle("Sinónimos") }
+            item(contentType = "title") { SectionTitle(stringResource(R.string.synonyms)) }
             item(contentType = "words") { LinkText("", detail.synonyms, lang, open, Modifier.padding(horizontal = 16.dp)) }
         }
         if (detail.antonyms.isNotEmpty()) {
-            item(contentType = "title") { SectionTitle("Antónimos") }
+            item(contentType = "title") { SectionTitle(stringResource(R.string.antonyms)) }
             item(contentType = "words") { LinkText("", detail.antonyms, lang, open, Modifier.padding(horizontal = 16.dp)) }
         }
         if (detail.phrases.isNotEmpty()) {
-            item(contentType = "title") { SectionTitle("Expresiones y refranes") }
+            item(contentType = "title") { SectionTitle(stringResource(R.string.phrases)) }
             items(detail.phrases, contentType = { "phrase" }) { phrase ->
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                     LinkText("", listOf(Link(phrase.text, NoGender, phrase.id, Region.ANY)), lang, open)
@@ -111,15 +115,20 @@ fun MeaningPage(entry: Entry, padding: PaddingValues, open: Open) {
 private val NoGender = io.github.arturosource.esde.core.Gender("")
 
 /** Plural and feminine of Spanish words; comparative and superlative of German adjectives. */
+@Composable
 private fun Entry.formsLine(): AnnotatedString? {
-    val names = if (headword.lang == Lang.ES) listOf("plural", "femenino", "fem. plural") else listOf("comparativo", "superlativo")
+    val names = if (headword.lang == Lang.ES) {
+        listOf(R.string.plural, R.string.feminine_form, R.string.feminine_plural)
+    } else {
+        listOf(R.string.comparative, R.string.superlative)
+    }
     val forms = if (headword.lang == Lang.ES) detail.forms else detail.adjective.take(2)
     val present = names.zip(forms).filter { it.second.isNotEmpty() }
     if (present.isEmpty()) return null
     return buildAnnotatedString {
         present.forEachIndexed { i, (name, form) ->
             if (i > 0) append("  ·  ")
-            append("$name ")
+            append(stringResource(name) + " ")
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(form) }
         }
     }
@@ -145,7 +154,7 @@ private fun Translations(links: List<Link>, lang: Lang, open: Open) {
             ) {
                 Text(
                     buildAnnotatedString {
-                        append(colorArticle(withArticle(link.word, link.gender, lang), link.gender, lang, genders))
+                        append(colorWord(withArticle(link.word, link.gender, lang), link.gender, genders))
                         link.region.label()?.let {
                             withStyle(SpanStyle(fontSize = MaterialTheme.typography.labelSmall.fontSize)) { append("  $it") }
                         }
@@ -158,14 +167,26 @@ private fun Translations(links: List<Link>, lang: Lang, open: Open) {
     }
 }
 
-private fun Region.label() = when (this) {
-    Region.SPAIN -> "Esp."
-    Region.AMERICA -> "Am."
+@Composable
+private fun Region.label(): String? = when (this) {
+    Region.SPAIN -> stringResource(R.string.region_spain)
+    Region.AMERICA -> stringResource(R.string.region_america)
     Region.ANY -> null
 }
 
 @Composable
+private fun Declension.label(): String = stringResource(
+    when (this) {
+        Declension.NOUN -> R.string.declension
+        Declension.STRONG -> R.string.declension_strong
+        Declension.WEAK -> R.string.declension_weak
+        Declension.MIXED -> R.string.declension_mixed
+    },
+)
+
+@Composable
 private fun SenseItem(number: Int?, sense: Sense, lang: Lang, other: Lang, open: Open) {
+    val language = stringResource(R.string.ui_language)
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (number != null) {
             Text(
@@ -180,7 +201,7 @@ private fun SenseItem(number: Int?, sense: Sense, lang: Lang, other: Lang, open:
                 buildAnnotatedString {
                     if (sense.labels.isNotEmpty()) {
                         withStyle(SpanStyle(color = MaterialTheme.colorScheme.tertiary, fontStyle = FontStyle.Italic)) {
-                            append(sense.labels.joinToString(", ") + "  ")
+                            append(sense.labels.joinToString(", ") { senseLabel(it, language) } + "  ")
                         }
                     }
                     append(sense.definition)
@@ -188,8 +209,8 @@ private fun SenseItem(number: Int?, sense: Sense, lang: Lang, other: Lang, open:
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (sense.translations.isNotEmpty()) LinkText("→ ", sense.translations, other, open, bold = true)
-            if (sense.synonyms.isNotEmpty()) LinkText("Sinónimos: ", sense.synonyms, lang, open)
-            if (sense.antonyms.isNotEmpty()) LinkText("Antónimos: ", sense.antonyms, lang, open)
+            if (sense.synonyms.isNotEmpty()) LinkText(stringResource(R.string.synonyms) + ": ", sense.synonyms, lang, open)
+            if (sense.antonyms.isNotEmpty()) LinkText(stringResource(R.string.antonyms) + ": ", sense.antonyms, lang, open)
             if (sense.example.isNotEmpty()) {
                 Text(
                     sense.example,
@@ -213,15 +234,18 @@ private fun LinkText(
     bold: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val text = remember(links, colors) {
-        val style = TextLinkStyles(SpanStyle(color = colors.primary, fontWeight = if (bold) FontWeight.SemiBold else null))
+    val genders = LocalGenderColors.current
+    val regions = links.map { it.region.label() }
+    val text = remember(prefix, links, colors, genders, regions) {
         buildAnnotatedString {
             withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(prefix) }
             links.forEachIndexed { i, link ->
                 if (i > 0) append(", ")
-                val word = if (bold) withArticle(link.word, link.gender, lang) else link.word
+                val word = if (bold) colorWord(withArticle(link.word, link.gender, lang), link.gender, genders) else AnnotatedString(link.word)
+                val color = genders.of(link.gender).takeIf { bold } ?: colors.primary
+                val style = TextLinkStyles(SpanStyle(color = color, fontWeight = if (bold) FontWeight.SemiBold else null))
                 if (link.id == 0) append(word) else withLink(LinkAnnotation.Clickable("${link.id}", style) { open(link.id, null) }) { append(word) }
-                if (bold) link.region.label()?.let { withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(" ($it)") } }
+                if (bold) regions[i]?.let { withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(" ($it)") } }
             }
         }
     }
@@ -295,12 +319,13 @@ private fun TenseCard(tense: Tense, highlighted: String?) {
 
 @Composable
 fun DeclensionPage(entry: Entry, tables: List<FormTable>, padding: PaddingValues) {
+    val forms = entry.formsLine()
     LazyColumn(Modifier.fillMaxSize().testTag("declension"), contentPadding = padding) {
-        entry.formsLine()?.let { forms ->
+        if (forms != null) {
             item { Text(forms, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.bodyMedium) }
         }
         items(tables) { table ->
-            TableCard(table.name) {
+            TableCard(table.type.label()) {
                 FormRow("", table.columns, header = true)
                 table.rows.forEach { (case, cells) ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

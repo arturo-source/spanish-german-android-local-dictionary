@@ -3,11 +3,9 @@ package io.github.arturosource.esde.core
 enum class Lang { ES, DE }
 
 /** The order matches `POS_IDS` in tools/dictionary/build.py. */
-enum class Pos(val label: String) {
-    NOUN("sustantivo"), NAME("nombre propio"), VERB("verbo"), ADJECTIVE("adjetivo"), ADVERB("adverbio"),
-    PRONOUN("pronombre"), PREPOSITION("preposición"), CONJUNCTION("conjunción"), INTERJECTION("interjección"),
-    NUMERAL("numeral"), DETERMINER("determinante"), PARTICLE("partícula"), PHRASE("locución"),
-    CONTRACTION("contracción"), ABBREVIATION("abreviatura"), PREFIX("prefijo"), SUFFIX("sufijo"), OTHER("");
+enum class Pos {
+    NOUN, NAME, VERB, ADJECTIVE, ADVERB, PRONOUN, PREPOSITION, CONJUNCTION, INTERJECTION, NUMERAL, DETERMINER, PARTICLE,
+    PHRASE, CONTRACTION, ABBREVIATION, PREFIX, SUFFIX, OTHER;
 
     companion object {
         fun of(id: Int): Pos = entries.getOrElse(id - 1) { OTHER }
@@ -17,18 +15,14 @@ enum class Pos(val label: String) {
 /** "m", "f", "n" or a combination such as "mf". */
 @JvmInline
 value class Gender(val code: String) {
-    val label: String
-        get() = code.map { NAMES.getValue(it) }.joinToString(" / ")
-
-    fun article(lang: Lang): String = when (lang) {
+    /** In Spanish it depends on the [word] too: "la casa", but "el agua". */
+    fun article(lang: Lang, word: String): String = when (lang) {
         Lang.DE -> code.map { DE.getValue(it) }.joinToString("/")
-        Lang.ES -> code.mapNotNull { ES[it] }.joinToString("/")
+        Lang.ES -> spanishArticle(word, this)
     }
 
     private companion object {
-        val NAMES = mapOf('m' to "masculino", 'f' to "femenino", 'n' to "neutro")
         val DE = mapOf('m' to "der", 'f' to "die", 'n' to "das")
-        val ES = mapOf('m' to "el", 'f' to "la")
     }
 }
 

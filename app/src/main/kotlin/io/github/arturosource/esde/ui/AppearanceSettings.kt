@@ -17,14 +17,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.arturosource.esde.Appearance
+import io.github.arturosource.esde.R
 import io.github.arturosource.esde.Settings
 import io.github.arturosource.esde.ThemeMode
 
-private val Modes = listOf(ThemeMode.SYSTEM to "Sistema", ThemeMode.LIGHT to "Claro", ThemeMode.DARK to "Oscuro")
+private val Modes = listOf(
+    ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.DARK to R.string.theme_dark,
+)
 
 @Composable
 fun Appearance.isDark(): Boolean = when (mode) {
@@ -37,14 +41,14 @@ fun Appearance.isDark(): Boolean = when (mode) {
 fun AppearanceSettings(settings: Settings) {
     val appearance by settings.appearance.collectAsStateWithLifecycle()
     Column {
-        SectionTitle("Tema")
+        SectionTitle(stringResource(R.string.theme))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Modes.forEachIndexed { i, (mode, name) ->
                 SegmentedButton(
                     selected = appearance.mode == mode,
                     onClick = { settings.setAppearance(appearance.copy(mode = mode)) },
                     shape = SegmentedButtonDefaults.itemShape(i, Modes.size),
-                ) { Text(name) }
+                ) { Text(stringResource(name)) }
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -59,9 +63,9 @@ fun AppearanceSettings(settings: Settings) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                    Text("Colores del sistema", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.system_colors), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Usa los colores de tu fondo de pantalla",
+                        stringResource(R.string.system_colors_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

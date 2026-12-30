@@ -1,5 +1,6 @@
 package io.github.arturosource.esde.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -27,64 +29,64 @@ import io.github.arturosource.esde.BuildConfig
 import io.github.arturosource.esde.R
 import io.github.arturosource.esde.Repository
 
-private class Source(val name: String, val use: String, val licence: String, val url: String, val licenceUrl: String)
+private class Source(
+    @StringRes val name: Int,
+    @StringRes val use: Int,
+    val licence: String,
+    val url: String,
+    @StringRes val licenceUrl: Int,
+)
 
-private const val BY_SA = "https://creativecommons.org/licenses/by-sa/4.0/deed.es"
 private val Sources = listOf(
-    Source(
-        "Wikcionario, Wiktionary (de) y Wiktionary (en)",
-        "Definiciones, traducciones, sinónimos, pronunciación, conjugaciones y declinaciones. © sus colaboradores, " +
-            "extraído con Wiktextract (kaikki.org). Los datos se han combinado, filtrado y reordenado.",
-        "CC BY-SA 4.0", "https://kaikki.org", BY_SA,
-    ),
-    Source("WikDict", "Traducciones adicionales, a partir de Wiktionary y DBnary.", "CC BY-SA 4.0", "https://www.wikdict.com", BY_SA),
-    Source(
-        "Tatoeba", "Frases de ejemplo. El autor de cada una figura junto a ella.", "CC BY 2.0 FR",
-        "https://tatoeba.org", "https://creativecommons.org/licenses/by/2.0/fr/",
-    ),
+    Source(R.string.source_wiktionary, R.string.source_wiktionary_use, "CC BY-SA 4.0", "https://kaikki.org", R.string.url_by_sa),
+    Source(R.string.source_wikdict, R.string.source_wikdict_use, "CC BY-SA 4.0", "https://www.wikdict.com", R.string.url_by_sa),
+    Source(R.string.source_tatoeba, R.string.source_tatoeba_use, "CC BY 2.0 FR", "https://tatoeba.org", R.string.url_by_fr),
 )
 
 /** Settings, and below them the credits of the sources, which have to be easy to find. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(repository: Repository, back: () -> Unit) {
-    val facts by produceState("") {
-        value = "Diccionario del ${repository.meta("built")}, ${repository.meta("entries")} entradas"
+    val facts by produceState<Pair<String?, String?>?>(null) {
+        value = repository.meta("built") to repository.meta("entries")
     }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ajustes") },
-                navigationIcon = { IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Volver") } },
+                title = { Text(stringResource(R.string.settings)) },
+                navigationIcon = { IconButton(back) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) } },
             )
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item { AppearanceSettings(repository.settings) }
-            item { SectionTitle("Acerca de") }
+            item { SectionTitle(stringResource(R.string.about)) }
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    Text("Diccionario ES·DE ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge)
-                    Text(facts, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "Funciona sin conexión y no recoge ningún dato.",
+                        facts?.let { (built, entries) -> stringResource(R.string.about_facts, built.orEmpty(), entries.orEmpty()) }.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        stringResource(R.string.about_offline),
                         Modifier.padding(vertical = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Link("Código fuente (licencia MIT)", "https://github.com/arturo-source/spanish-german-android-local-dictionary")
+                    Link(stringResource(R.string.source_code), "https://github.com/arturo-source/spanish-german-android-local-dictionary")
                 }
             }
-            item { SectionTitle("Fuentes del diccionario") }
+            item { SectionTitle(stringResource(R.string.dictionary_sources)) }
             items(Sources) { source ->
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Link(source.name, source.url)
-                    Text(source.use, style = MaterialTheme.typography.bodyMedium)
-                    Link(source.licence, source.licenceUrl)
+                    Link(stringResource(source.name), source.url)
+                    Text(stringResource(source.use), style = MaterialTheme.typography.bodyMedium)
+                    Link(source.licence, stringResource(source.licenceUrl))
                 }
             }
             item {
                 Text(
-                    "La base de datos resultante es una obra derivada y se distribuye bajo CC BY-SA 4.0.",
+                    stringResource(R.string.database_licence),
                     Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodyMedium,
                 )
