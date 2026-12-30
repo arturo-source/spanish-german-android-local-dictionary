@@ -54,7 +54,7 @@ Cada traducción recibe una puntuación según cuántas fuentes la confirman y c
 frases traducidas de Tatoeba. Así salen primero las habituales y se descarta casi todo el ruido.
 
 El género de los sustantivos españoles se contrasta entre las fuentes, porque el Wikcionario tiene cientos equivocados
-(«valentía» figura como masculino). Las excepciones, revisadas a mano, están en `tools/dictionary/genders.py`.
+(«valentía» figura como masculino). Las excepciones, puestas a mano, están en `tools/dictionary/genders.py`.
 
 Son datos hechos por voluntarios: puede haber errores y huecos. Unas 14.500 entradas de verbos solo tienen definición y
 conjugación, sin traducción.

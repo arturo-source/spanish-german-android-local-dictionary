@@ -9,10 +9,11 @@ import re
 FEMININE = re.compile(r"(a|as|ía|[csgx]ión|[csgx]iones|zón|dad|dades|tad|tud|umbre|[oi]sis|itis|ez)$")
 MASCULINE = re.compile(r"([^aeiou]ma|o|os|aje|or|ín|án)$")
 
-# Reviewed by hand against the DLE, for the cases where the rules are wrong or have no evidence.
+# Chosen by hand (without looking each one up in the DLE), for the cases where the rules are wrong or have no evidence.
 FIXES = {w: g for g, words in {
     "m": """borratinta calor chimpancé cinco clímax contralto coyote crispamiento cuatro chundachunda dios dos duende
-            elefante exterminador gorila ikebana limes mega mol múleo nueve ocho siete skin uno USB vale ídolo""",
+            elefante exterminador gorila ikebana limes mega mol múleo nueve ocho siete skin uno USB vale vuelacerca
+            ídolo""",
     "f": """afantasía aguzanieves alegría arcotangente autopartes cortina demo descomunización elecciones externalidad
             facilidades instalaciones llares partes rumazón solfa tablazón varietés yeshivá""",
 }.items() for w in words.split()}
@@ -22,7 +23,8 @@ FIXES |= dict.fromkeys(("barra de menú", "bata de baño", "falsa conciencia", "
 OWN_GENDER = set("""
 avot melajá|ave martillo|baby tee|boca a boca|brownie rubia|cara a cara|data mart|equis de|face reveal|gana pierde|gigante azul
 gigante roja|gota a gota|green card|hasta el gato|hasta los gatos|hoz y martillo|kale borroka|monoamino oxidasa|no ficción
-piel de sapo|pilla pilla|prueba y error|rosa mexicano|rosa palo|sangre y carne|suma y sigue|toma y daca|triple diosa|vis a vis
+picha brava|piel de sapo|piel fina|pilla pilla
+prueba y error|rosa mexicano|rosa palo|sangre y carne|suma y sigue|toma y daca|triple diosa|vis a vis
 visual kei|viva estampa|viva imagen|vía crucis
 """.strip().replace("\n", "|").split("|"))
 
