@@ -28,6 +28,35 @@ class UserDataTest {
     }
 
     @Test
+    fun reviewsAreSpacedOut() {
+        val day = 86_400_000L
+        val haus = word("Haus").copy(summary = "casa")
+        val auto = word("Auto").copy(summary = "coche")
+        data.add(SAVED, haus, 1)
+        data.add(SAVED, auto, 2)
+        data.add(SAVED, word("Unübersetzt"), 3) // nothing to ask about
+        assertEquals(listOf("Haus", "Auto"), data.due(0).map { it.word })
+
+        data.review(haus, known = true, now = 0)
+        data.review(auto, known = false, now = 0)
+        assertEquals(listOf("Auto"), data.due(0).map { it.word })
+        assertEquals(listOf("Auto", "Haus"), data.due(day).map { it.word })
+
+        data.review(haus, known = true, now = day) // second box: three days
+        assertFalse(haus in data.due(day * 3))
+        assertTrue(haus in data.due(day * 4))
+        data.review(haus, known = false, now = day * 4) // forgotten: back to the start
+        data.review(haus, known = true, now = day * 4)
+        assertTrue(haus in data.due(day * 5))
+
+        repeat(20) { data.review(haus, known = true, now = 0) }
+        assertTrue(haus in data.due(day * 90))
+
+        data.remove(SAVED, haus)
+        assertFalse(haus in data.due(day * 1000))
+    }
+
+    @Test
     fun savedWords() {
         data.add(SAVED, word("Haus"))
         assertTrue(data.contains(SAVED, word("Haus")))

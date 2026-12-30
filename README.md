@@ -25,6 +25,8 @@ Está hecho en Kotlin y pensado para que todo sea instantáneo.
 - **Español de España primero**: *Kartoffel* → *patata*, *Handy* → *móvil*. Las variantes americanas aparecen marcadas
   con «Am.».
 - **Historial** y **palabras guardadas**.
+- **Repaso de las palabras guardadas** con repetición espaciada: lo que ya sabes vuelve a salir a los 1, 3, 7, 16, 35 y 90
+  días; lo que fallas, en la misma sesión.
 - Selecciona texto en cualquier app y elige «Diccionario ES·DE» en el menú.
 - **Tema** claro, oscuro o el del sistema, con los colores de tu fondo de pantalla (Android 12) o los de la app.
 

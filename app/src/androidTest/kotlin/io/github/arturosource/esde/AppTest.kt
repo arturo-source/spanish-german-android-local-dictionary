@@ -146,6 +146,29 @@ class AppTest {
     }
 
     @Test
+    fun savedWordsCanBeReviewed() {
+        repository.saved.value.orEmpty().forEach { repository.setSaved(it, false) }
+        open("Schmetterling")
+        rule.onNodeWithContentDescription("Guardar palabra").performClick()
+        rule.waitUntil(TIMEOUT) { repository.saved.value.orEmpty().singleOrNull()?.word == "Schmetterling" }
+        back()
+        rule.onNodeWithContentDescription("Borrar").performClick()
+        rule.onNodeWithText("Guardadas").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Repasar (1)"), TIMEOUT)
+        rule.onNodeWithText("Repasar (1)").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Ver respuesta"), TIMEOUT)
+        rule.onNodeWithText("der Schmetterling").assertDoesNotExist()
+        rule.onNodeWithText("Ver respuesta").performClick()
+        rule.onNodeWithText("der Schmetterling").assertIsDisplayed()
+        rule.onNodeWithText("No la sabía").performClick()
+        rule.onNodeWithText("Ver respuesta").performClick()
+        rule.onNodeWithText("La sabía").performClick()
+        rule.onNodeWithText("¡Listo!", substring = true).assertIsDisplayed()
+        back()
+        rule.waitUntilAtLeastOneExists(hasText("Todo repasado por hoy"), TIMEOUT)
+    }
+
+    @Test
     fun sourcesAreCredited() {
         rule.onNodeWithTag("search").performTextReplacement("")
         rule.onNodeWithContentDescription("Ajustes").performClick()

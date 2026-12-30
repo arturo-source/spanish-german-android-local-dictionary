@@ -27,6 +27,7 @@ import io.github.arturosource.esde.Repository
 
 private const val HOME = "home"
 private const val ABOUT = "about"
+private const val REVIEW = "review"
 private const val MILLIS = 180 // the default of 700 ms makes any app feel slow
 private const val BACK_MILLIS = 120
 
@@ -61,7 +62,12 @@ fun AppNavigation(repository: Repository, externalQuery: String?, onExternalQuer
                     onExternalQueryUsed()
                 }
             }
-            SearchScreen(model, openEntry, openAbout = dropUnlessResumed { nav.navigate(ABOUT) })
+            SearchScreen(
+                model,
+                openEntry,
+                openAbout = dropUnlessResumed { nav.navigate(ABOUT) },
+                openReview = dropUnlessResumed { nav.navigate(REVIEW) },
+            )
         }
         composable(
             "entry/{id}?form={form}",
@@ -73,6 +79,10 @@ fun AppNavigation(repository: Repository, externalQuery: String?, onExternalQuer
             val id = entry.arguments!!.getInt("id")
             val model = viewModel { EntryViewModel(repository, id) }
             EntryScreen(model, entry.arguments?.getString("form"), openEntry, back = dropUnlessResumed { nav.popBackStack() })
+        }
+        composable(REVIEW) {
+            val model = viewModel { ReviewViewModel(repository) }
+            ReviewScreen(model, back = dropUnlessResumed { nav.popBackStack() })
         }
         composable(ABOUT) { AboutScreen(repository, back = dropUnlessResumed { nav.popBackStack() }) }
     }

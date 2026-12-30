@@ -107,6 +107,12 @@ class Repository(private val context: Context) {
 
     fun clearHistory() = updateUserData(Collection.HISTORY) { clear(Collection.HISTORY) }
 
+    suspend fun dueWords(): List<Headword> = withContext(userThread) { userData.due() }
+
+    fun recordReview(word: Headword, known: Boolean) {
+        scope.launch(userThread) { userData.review(word, known) }
+    }
+
     private fun updateUserData(collection: Collection, change: UserData.() -> Unit) {
         scope.launch(userThread) {
             userData.change()

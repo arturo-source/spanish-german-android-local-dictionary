@@ -21,19 +21,51 @@ class UserData(private val db: SQLiteConnection) : AutoCloseable {
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS ${c.table}_at ON ${c.table}(at)")
         }
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS review(lang INTEGER, word TEXT, pos INTEGER, gender TEXT, " +
+                "box INTEGER, due INTEGER, PRIMARY KEY(lang, word, pos, gender)) WITHOUT ROWID",
+        )
     }
 
     fun list(c: Collection, limit: Int = 500): List<Headword> = db.prepare(
         "SELECT entry, lang, pos, gender, word, ipa, summary FROM ${c.table} ORDER BY at DESC LIMIT $limit",
+    ).use { it.headwords() }
+
+    /** Saved words to review now: the ones already started first, by due date, and then the new ones. */
+    fun due(now: Long = System.currentTimeMillis()): List<Headword> = db.prepare(
+        "SELECT entry, lang, pos, gender, word, ipa, summary FROM saved LEFT JOIN review USING(lang, word, pos, gender) " +
+            "WHERE summary <> '' AND (due IS NULL OR due <= ?) ORDER BY due IS NULL, due, at",
     ).use { s ->
-        buildList {
-            while (s.step()) add(
-                Headword(
-                    s.getLong(0).toInt(), Lang.entries[s.getLong(1).toInt()], Pos.of(s.getLong(2).toInt()),
-                    Gender(s.getText(3)), s.getText(4), s.getText(5), s.getText(6),
-                ),
-            )
+        s.bindLong(1, now)
+        s.headwords()
+    }
+
+    /** Leitner boxes: each right answer moves the word to a longer interval and a wrong one to the start. */
+    fun review(w: Headword, known: Boolean, now: Long = System.currentTimeMillis()) {
+        val box = if (known) minOf(box(w) + 1, INTERVALS.lastIndex) else 0
+        // A few hours less, so that reviewing every day at about the same time works.
+        val due = if (box == 0) now else now + INTERVALS[box] * DAY - DAY / 3
+        db.prepare("INSERT OR REPLACE INTO review(lang,word,pos,gender,box,due) VALUES(?,?,?,?,?,?)").use { s ->
+            s.bindKey(w)
+            s.bindLong(5, box.toLong())
+            s.bindLong(6, due)
+            s.step()
         }
+    }
+
+    private fun box(w: Headword): Int =
+        db.prepare("SELECT box FROM review WHERE lang=? AND word=? AND pos=? AND gender=?").use { s ->
+            s.bindKey(w)
+            if (s.step()) s.getLong(0).toInt() else 0
+        }
+
+    private fun SQLiteStatement.headwords() = buildList {
+        while (step()) add(
+            Headword(
+                getLong(0).toInt(), Lang.entries[getLong(1).toInt()], Pos.of(getLong(2).toInt()),
+                Gender(getText(3)), getText(4), getText(5), getText(6),
+            ),
+        )
     }
 
     fun add(c: Collection, w: Headword, now: Long = System.currentTimeMillis()) {
@@ -72,5 +104,10 @@ class UserData(private val db: SQLiteConnection) : AutoCloseable {
         bindText(2, w.word)
         bindLong(3, w.pos.ordinal + 1L)
         bindText(4, w.gender.code)
+    }
+
+    private companion object {
+        const val DAY = 86_400_000L
+        val INTERVALS = intArrayOf(0, 1, 3, 7, 16, 35, 90)
     }
 }
