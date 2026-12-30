@@ -289,24 +289,26 @@ private fun Modifier.highlight(color: Color) = drawBehind {
 
 @Composable
 private fun TenseCard(tense: Tense, highlighted: String?) {
+    val colors = MaterialTheme.colorScheme
     TableCard(tense.name) {
         tense.rows.forEach { row ->
             val match = highlighted != null && row.form.split(" / ").any { it.equals(highlighted, ignoreCase = true) }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (match) Modifier.highlight(MaterialTheme.colorScheme.tertiaryContainer) else Modifier)
+                    .then(if (match) Modifier.highlight(colors.tertiaryContainer) else Modifier)
                     .padding(vertical = 4.dp),
             ) {
                 Text(
                     row.person,
                     Modifier.weight(0.42f),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (match) colors.onTertiaryContainer else colors.onSurfaceVariant,
                 )
                 Text(
                     row.form.ifEmpty { "–" },
                     Modifier.weight(0.58f),
+                    color = if (match) colors.onTertiaryContainer else Color.Unspecified,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (match) FontWeight.Bold else null,
                 )
