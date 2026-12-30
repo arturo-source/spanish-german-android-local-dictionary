@@ -26,7 +26,8 @@ class SpanishArticleTest {
 
     @Test
     fun pluralNouns() {
-        check("f", "las gafas", "las gafas de sol", "las tijeras", "las aguas residuales", "las vacaciones", "la crisis", "la diabetes")
+        check("f", "las gafas", "las gafas de sol", "las tijeras", "las aguas residuales", "las vacaciones", "las elecciones")
+        check("f", "la crisis", "la diabetes", "la tragaperras")
         check("m", "los celos", "los pantalones", "los datos", "el paraguas", "el lunes", "el caos", "el autobús", "el dos")
     }
 

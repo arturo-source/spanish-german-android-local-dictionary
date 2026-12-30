@@ -72,10 +72,21 @@ class Repository(private val context: Context) {
                 opened.search("a") // compiles the statements and brings the index root into memory
                 dictionary.complete(opened)
                 state.value = DictionaryState.Ready
+                updateGenders()
             } catch (e: Exception) {
                 Log.e("Repository", "Cannot prepare the dictionary", e)
                 state.value = DictionaryState.Failed
             }
+        }
+    }
+
+    /** The history and the saved words keep the gender that an older dictionary gave them. */
+    private fun updateGenders() = scope.launch(userThread) {
+        val stored = (userData.list(Collection.HISTORY) + userData.list(Collection.SAVED, Int.MAX_VALUE)).distinct()
+        val current = read { stored.associateWith { find(it.lang, it.word, it.pos, it.gender) } }
+        if (userData.updateGenders(current::get)) {
+            history.value = userData.list(Collection.HISTORY)
+            saved.value = userData.list(Collection.SAVED)
         }
     }
 

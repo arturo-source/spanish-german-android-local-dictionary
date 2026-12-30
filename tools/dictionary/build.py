@@ -16,6 +16,7 @@ from pathlib import Path
 
 from codec import encode_detail, encode_verb
 from extract import DE_TENSES, ES_TENSES
+from genders import correct_genders
 from labels import LABELS, LATAM, SPAIN_FIRST, labels, region
 from normalize import clean, key, umlaut_key
 
@@ -242,6 +243,14 @@ def collect_pairs(raw, es_mono, de_mono, pivot):
                     wik.add(clean(es), clean(de), pos, 1.5 if good else 0.6 if score >= 12 else 0.2, 2.5)
         con.close()
     return direct, piv, wik, genders, hints
+
+
+def translated_genders(de_mono, pivot):
+    """How often each gender of a Spanish word is noted where it is given as a translation."""
+    votes = collections.defaultdict(collections.Counter)
+    for w, g in [t[:2] for e in de_mono for t in e.get("tr", [])] + [t[:2] for e in pivot for t in e["es"]]:
+        votes[w].update(g)
+    return votes
 
 
 def attach(index, direct, piv, wik, hints):
@@ -476,10 +485,11 @@ def verb_cells(x):
 def main(raw, work, out):
     log("loading")
     es_mono, de_mono = load(work, "es_mono"), load(work, "de_mono")
-    index = {"es": build_entries("es", es_mono, load(work, "es_en")),
-             "de": build_entries("de", de_mono, load(work, "de_en"))}
+    es_en, pivot = load(work, "es_en"), load(work, "pivot")
+    log("corrected genders", len(correct_genders(es_mono, es_en, translated_genders(de_mono, pivot))))
+    index = {"es": build_entries("es", es_mono, es_en), "de": build_entries("de", de_mono, load(work, "de_en"))}
     log("entries", {k: sum(map(len, v.values())) for k, v in index.items()})
-    direct, piv, wik, genders, hints = collect_pairs(raw, es_mono, de_mono, load(work, "pivot"))
+    direct, piv, wik, genders, hints = collect_pairs(raw, es_mono, de_mono, pivot)
     attach(index, direct, piv, wik, hints)
     log("pairs", len(direct.d), len(piv.d), len(wik.d))
 

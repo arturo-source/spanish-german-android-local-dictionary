@@ -89,6 +89,35 @@ class UserData(private val db: SQLiteConnection) : AutoCloseable {
         }
     }
 
+    /**
+     * Takes over the genders corrected by a newer dictionary, which are part of the key, keeping the reviews.
+     * [find] looks a noun up in the dictionary. Returns whether anything changed.
+     */
+    fun updateGenders(find: (Headword) -> Headword?): Boolean {
+        val changes = Collection.entries.flatMap { list(it, Int.MAX_VALUE) }
+            .filter { it.pos == Pos.NOUN }
+            .distinctBy { Triple(it.lang, it.word, it.gender) }
+            .mapNotNull { old -> find(old)?.takeIf { it.pos == old.pos && it.gender != old.gender }?.let { old to it.gender } }
+        if (changes.isEmpty()) return false
+        db.execSQL("BEGIN")
+        for ((word, gender) in changes) {
+            for (table in Collection.entries.map { it.table } + "review") {
+                // The corrected word may be there already: that row wins.
+                db.prepare("UPDATE OR IGNORE $table SET gender=?5 WHERE lang=?1 AND word=?2 AND pos=?3 AND gender=?4").use { s ->
+                    s.bindKey(word)
+                    s.bindText(5, gender.code)
+                    s.step()
+                }
+                db.prepare("DELETE FROM $table WHERE lang=? AND word=? AND pos=? AND gender=?").use { s ->
+                    s.bindKey(word)
+                    s.step()
+                }
+            }
+        }
+        db.execSQL("COMMIT")
+        return true
+    }
+
     fun clear(c: Collection) = db.execSQL("DELETE FROM ${c.table}")
 
     fun contains(c: Collection, w: Headword): Boolean =

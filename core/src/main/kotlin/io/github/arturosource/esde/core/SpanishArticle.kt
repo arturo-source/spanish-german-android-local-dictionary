@@ -61,13 +61,13 @@ private fun words(text: String) = text.trim().split(Regex("\\s+")).toSet()
 private val KEEPS_LA = words("a hache alfa ale app abue ácrata amish amo árabe árbitra árbitro asno au ayo habbo")
 
 /** Compounds of a verb and a plural. */
-private val SINGULAR_AS = words("apagavelas calientabraguetas lanzabengalas matacandelas portalámparas tragamonedas")
+private val SINGULAR_AS = words("apagavelas calientabraguetas lanzabengalas matacandelas portalámparas tragamonedas tragaperras")
 
 /** Headwords that are plural. The ending is not enough: compare "la crisis", "el paraguas" and "el caos". */
 private val FEMININE_PLURALS = words(
     """
-    capitulaciones clases conclusiones efemérides facciones fauces flores heces hemorroides mates navidades partes
-    raíces redes relaciones testimoniales vacaciones variedades
+    capitulaciones clases conclusiones efemérides elecciones facciones facilidades fauces flores heces hemorroides
+    instalaciones llares mates navidades partes raíces redes relaciones testimoniales vacaciones variedades varietés
     """,
 )
 private val MASCULINE_PLURALS = words(
@@ -75,8 +75,8 @@ private val MASCULINE_PLURALS = words(
     abarrotes achares actinopterigios alicates altibajos ambages anales añicos años antecedentes anteojos arreos asuntos
     audífonos auriculares auspicios autos bártulos bastos bentos bienes binoculares blanquitos bolos calzoncillos calzones
     cascos castillos celos chinos comicios corazones correos cuadritos cuartos cuidados daños dardos datos deberes derechos
-    desechos días diamantes efectos elecciones enseres escaques espejuelos esponsales facilidades fastos fuegos fundillos
-    gajes gallitos gastos gayumbos gemelos genitales gregüescos grillos huesos huevos idus ingresos instalaciones labios
+    desechos días diamantes dimes efectos enseres escaques espejuelos esponsales fastos fuegos fundillos
+    gajes gallitos gastos gayumbos gemelos genitales gregüescos grillos huesos huevos idus ingresos labios
     lentes loquios macarrones macrodatos mahones maitines malabares malos medios metadatos modales muebles ñoquis octavos
     pantalones pantaloncillos pasos pertrechos pies polvos preliminares primeros principios prismáticos propóleos puntos
     quevedos ravioles recursos restos rudimentos saltos saludos tantos tejanos tórtolos trámites trapos tréboles treintas
