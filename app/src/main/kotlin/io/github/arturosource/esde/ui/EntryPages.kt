@@ -127,6 +127,7 @@ private fun Entry.formsLine(): AnnotatedString? {
 
 @Composable
 private fun Translations(links: List<Link>, lang: Lang, open: Open) {
+    val genders = LocalGenderColors.current
     FlowRow(
         Modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -139,12 +140,12 @@ private fun Translations(links: List<Link>, lang: Lang, open: Open) {
                 onClick = { open(link.id, null) },
                 enabled = link.id != 0,
                 shape = MaterialTheme.shapes.medium,
-                color = if (main) colors.primaryContainer else colors.surfaceContainerHigh,
-                contentColor = if (main) colors.onPrimaryContainer else colors.onSurface,
+                color = if (main) colors.surfaceContainerHighest else colors.surfaceContainerLow,
+                contentColor = colors.onSurface,
             ) {
                 Text(
                     buildAnnotatedString {
-                        append(withArticle(link.word, link.gender, lang))
+                        append(colorArticle(withArticle(link.word, link.gender, lang), link.gender, lang, genders))
                         link.region.label()?.let {
                             withStyle(SpanStyle(fontSize = MaterialTheme.typography.labelSmall.fontSize)) { append("  $it") }
                         }

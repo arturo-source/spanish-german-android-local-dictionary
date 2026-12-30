@@ -26,7 +26,7 @@ jobs:
       - name: Dictionary quality checks
         run: python3 -m unittest discover -s tools/dictionary -v
       - name: Unit tests and Android lint
-        run: ./gradlew :core:test :app:lintRelease
+        run: ./gradlew :core:test :app:testDebugUnitTest :app:lintRelease
       - uses: actions/upload-artifact@v7
         if: always()
         with:

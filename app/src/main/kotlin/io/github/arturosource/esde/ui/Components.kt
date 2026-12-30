@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +41,17 @@ fun withArticle(word: String, gender: Gender, lang: Lang): String {
 }
 
 fun Headword.title(): String = if (pos == Pos.NOUN && lang == Lang.DE) withArticle(word, gender, lang) else word
+
+/** The same text with the German article in the colour of its gender. */
+fun colorArticle(text: String, gender: Gender, lang: Lang, colors: GenderColors): AnnotatedString {
+    val color = colors.of(gender)
+    val article = gender.article(lang)
+    if (lang != Lang.DE || color == null || !text.startsWith("$article ")) return AnnotatedString(text)
+    return buildAnnotatedString {
+        withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(article) }
+        append(text.substring(article.length))
+    }
+}
 
 @Composable
 fun LangBadge(lang: Lang, modifier: Modifier = Modifier) {
@@ -73,6 +85,7 @@ fun WordRow(
     trailing: @Composable () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    val genders = LocalGenderColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -88,7 +101,7 @@ fun WordRow(
                     if (form != null && !form.equals(word.word, ignoreCase = true)) {
                         withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append("$form → ") }
                     }
-                    append(word.title())
+                    append(colorArticle(word.title(), word.gender, word.lang, genders))
                     withStyle(SpanStyle(color = colors.onSurfaceVariant, fontSize = MaterialTheme.typography.bodySmall.fontSize)) {
                         append("  " + word.grammar())
                     }
