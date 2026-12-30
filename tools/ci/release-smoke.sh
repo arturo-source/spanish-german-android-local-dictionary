@@ -26,6 +26,17 @@ for _ in $(seq 15); do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
   adb pull /sdcard/ui.xml "$out/ui.xml" >/dev/null
   if grep -q "gehen" "$out/ui.xml"; then found=yes; break; fi
+  # The dialog can still show up. Unless it is about our app, close it and type again; the 15 attempts are the limit.
+  if grep -q 'android:id/aerr_close"' "$out/ui.xml"; then
+    if grep -q 'text="Diccionario ES·DE' "$out/ui.xml"; then echo "the app hung or crashed"; break; fi
+    read -r x1 y1 x2 y2 < <(grep -o 'android:id/aerr_close"[^>]*' "$out/ui.xml" | sed 's/.*bounds="//' | tr -cs '0-9' ' '; echo)
+    echo "closing the dialog of another app"
+    adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+    sleep 1
+    adb shell am force-stop $pkg
+    start >/dev/null
+    adb shell input text gegangen
+  fi
 done
 adb exec-out screencap -p > "$out/release.png"
 [ $found = yes ] || { echo "the release build did not find 'gegangen'"; adb logcat -d -t 300; exit 1; }
