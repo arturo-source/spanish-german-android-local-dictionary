@@ -37,10 +37,10 @@ Está hecho en Kotlin y pensado para que todo sea instantáneo.
 
 | | |
 |---|---|
-| Entradas | 188.563 (94.654 en español y 93.909 en alemán) |
+| Entradas | 188.359 (94.446 en español y 93.913 en alemán) |
 | Verbos con conjugación completa | 28.386 |
-| Entradas con pronunciación | 128.081 |
-| Pares de frases de ejemplo | 43.108 |
+| Entradas con pronunciación | 127.877 |
+| Pares de frases de ejemplo | 43.101 |
 
 Ningún diccionario libre español-alemán es suficiente por sí solo, así que la base combina varias fuentes:
 
@@ -52,6 +52,9 @@ Ningún diccionario libre español-alemán es suficiente por sí solo, así que 
 
 Cada traducción recibe una puntuación según cuántas fuentes la confirman y cuántas veces aparece de verdad en las
 frases traducidas de Tatoeba. Así salen primero las habituales y se descarta casi todo el ruido.
+
+El género de los sustantivos españoles se contrasta entre las fuentes, porque el Wikcionario tiene cientos equivocados
+(«valentía» figura como masculino). Las excepciones, revisadas a mano, están en `tools/dictionary/genders.py`.
 
 Son datos hechos por voluntarios: puede haber errores y huecos. Unas 14.500 entradas de verbos solo tienen definición y
 conjugación, sin traducción.

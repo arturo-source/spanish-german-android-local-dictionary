@@ -57,6 +57,23 @@ class UserDataTest {
     }
 
     @Test
+    fun correctedGendersKeepTheReviews() {
+        fun noun(word: String, gender: String) = Headword(1, Lang.ES, Pos.NOUN, Gender(gender), word, "", "Mut")
+        val dictionary = mapOf("valentía" to noun("valentía", "f"), "niño" to noun("niño", "m"), "día" to noun("día", "m"))
+        data.add(SAVED, noun("valentía", "m"), 1)
+        data.review(noun("valentía", "m"), known = true, now = 0)
+        data.add(SAVED, noun("día", "m"), 2)
+        data.add(HISTORY, noun("niño", "mf"), 1)
+        data.add(HISTORY, noun("niño", "m"), 2) // both: only one is left
+
+        assertTrue(data.updateGenders { dictionary[it.word] })
+        assertEquals(listOf(noun("día", "m"), noun("valentía", "f")), data.list(SAVED))
+        assertEquals(listOf(noun("niño", "m")), data.list(HISTORY))
+        assertEquals(listOf("día"), data.due(0).map { it.word })
+        assertFalse(data.updateGenders { dictionary[it.word] })
+    }
+
+    @Test
     fun savedWords() {
         data.add(SAVED, word("Haus"))
         assertTrue(data.contains(SAVED, word("Haus")))

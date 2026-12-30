@@ -13,6 +13,7 @@ from pathlib import Path
 
 from build import plausible, split_translation
 from codec import Writer
+from genders import correct_genders
 from normalize import key, umlaut_key
 
 HERE = Path(__file__).parent
@@ -39,6 +40,18 @@ class PipelineTest(unittest.TestCase):
         self.assertFalse(plausible("Booten", "verb"))
         self.assertFalse(plausible("haus", "noun"))
         self.assertTrue(plausible("sich freuen", "verb"))
+
+    def test_spanish_genders_are_corrected(self):
+        def noun(w, g, **forms):
+            return {"w": w, "p": "noun", "g": g, "f": forms}
+
+        mono = [noun("valentía", "m"), noun("budismo", "f"), noun("día", "m"), noun("niño", "mf", f="niña"),
+                noun("cliente", "mf", f="clienta"), noun("cura", "m"), noun("cura", "f"), noun("aracnoides", "f"),
+                noun("viaje de ida", "f"), noun("boca a boca", "m")]
+        english = [noun("valentía", "f"), noun("budismo", "m"), noun("día", "m"), noun("cura", "f"),
+                   noun("aracnoides", "m"), noun("viaje", "m"), noun("boca", "f")]
+        correct_genders(mono, english, {})
+        self.assertEqual(["f", "m", "m", "m", "mf", "m", "f", "f", "m", "m"], [e["g"] for e in mono])
 
     def test_front_coding(self):
         w = Writer()
@@ -83,7 +96,8 @@ class DatabaseTest(unittest.TestCase):
         self.assertEqual("[θeˈɾeθa]", ipa)
 
     def test_genders(self):
-        for word, g in (("Haus", "n"), ("Mädchen", "n"), ("Tisch", "m"), ("Lampe", "f"), ("problema", "m"), ("mano", "f")):
+        for word, g in (("Haus", "n"), ("Mädchen", "n"), ("Tisch", "m"), ("Lampe", "f"), ("problema", "m"), ("mano", "f"),
+                        ("valentía", "f"), ("cortina", "f"), ("budismo", "m"), ("niño", "m"), ("estación de metro", "f")):
             self.assertEqual(g, self.db.execute(
                 "select gender from entry where word=? and pos=1 order by id", (word,)).fetchone()[0], word)
 
