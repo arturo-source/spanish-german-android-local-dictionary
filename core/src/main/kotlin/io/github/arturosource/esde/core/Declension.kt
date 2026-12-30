@@ -3,7 +3,11 @@ package io.github.arturosource.esde.core
 /** A small table: header row and labelled rows. */
 data class FormTable(val name: String, val columns: List<String>, val rows: List<Pair<String, List<String>>>)
 
-private val CASES = listOf("Nominativ", "Genitiv", "Dativ", "Akkusativ")
+/**
+ * In the order of German courses for foreigners. The number is the position in the data, which follows the
+ * traditional order of German grammars (1. Fall, 2. Fall...).
+ */
+private val CASES = listOf("Nominativ" to 0, "Akkusativ" to 3, "Dativ" to 2, "Genitiv" to 1)
 
 /** German noun: "das Haus", "des Hauses"... */
 fun nounTable(gender: Gender, cells: List<String>): FormTable? {
@@ -17,7 +21,7 @@ fun nounTable(gender: Gender, cells: List<String>): FormTable? {
     return FormTable(
         "Declinación",
         listOf("Singular", "Plural"),
-        CASES.mapIndexed { i, case ->
+        CASES.map { (case, i) ->
             case to listOf(cell(singular?.get(i), cells[i]), cell(ARTICLES.getValue('p')[i], cells[4 + i]))
         },
     )
@@ -31,7 +35,7 @@ fun adjectiveTables(stem: String): List<FormTable> {
         FormTable(
             name,
             columns,
-            CASES.mapIndexed { i, case -> case to endings[i].split(' ').map { stem + it } },
+            CASES.map { (case, i) -> case to endings[i].split(' ').map { stem + it } },
         )
     }
 }

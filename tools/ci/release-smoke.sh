@@ -3,6 +3,8 @@
 set -euo pipefail
 apk="$1"; out="$2"; mkdir -p "$out"
 pkg=io.github.arturosource.esde
+# When another app of the emulator hangs (often the launcher), its dialog covers ours and takes the typed text.
+adb shell settings put global hide_error_dialogs 1
 adb uninstall $pkg >/dev/null 2>&1 || true
 adb install "$apk"
 start() { adb shell am start -W -n $pkg/.MainActivity | awk -F': ' '/TotalTime/{print $2}' | tr -d '\r'; }
