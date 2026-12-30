@@ -342,26 +342,29 @@ private fun TableCard(title: String, content: @Composable () -> Unit) {
 fun ExamplesPage(entry: Entry, padding: PaddingValues) {
     val spanishFirst = entry.headword.lang == Lang.ES
     LazyColumn(Modifier.fillMaxSize().testTag("examples"), contentPadding = padding) {
-        items(entry.examples) { example ->
-            SelectionContainer {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(if (spanishFirst) example.es else example.de, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        if (spanishFirst) example.de else example.es,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        example.attribution(),
-                        Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                }
-            }
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        items(entry.examples) { ExampleItem(it, spanishFirst) }
+    }
+}
+
+@Composable
+fun ExampleItem(example: Example, spanishFirst: Boolean) {
+    SelectionContainer {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(if (spanishFirst) example.es else example.de, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (spanishFirst) example.de else example.es,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                example.attribution(),
+                Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
         }
     }
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** "123:ana 456:kurt" -> "Tatoeba #123 (ana), #456 (kurt)", as its CC BY licence requires. */

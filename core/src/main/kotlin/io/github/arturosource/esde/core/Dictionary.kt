@@ -77,6 +77,21 @@ class Dictionary(private val db: SQLiteConnection) : AutoCloseable {
             .mapNotNull { (id, _) -> headword(id)?.let(::Hit) }
     }
 
+    /** Example sentences that contain every word of [text], in either language; shortest first. */
+    fun sentences(text: String, limit: Int = 15): List<Example> {
+        val key = Normalizer.key(text)
+        if (key.length < 3) return emptyList()
+        return query(
+            "SELECT x.es, x.de, x.credit FROM sentence_fts f JOIN example x ON x.id=f.rowid WHERE sentence_fts MATCH ? " +
+                "ORDER BY length(x.es)+length(x.de) LIMIT ?",
+            {
+                val terms = key.split(' ').joinToString(" ") { "\"$it\"" } + "*"
+                bindText(1, "es:($terms) OR de:($terms)")
+                bindLong(2, limit.toLong())
+            },
+        ) { Example(getText(0), getText(1), getText(2)) }
+    }
+
     fun headword(id: Int): Headword? =
         query("$ENTRY WHERE e.id=?", { bindLong(1, id.toLong()) }) { headword() }.firstOrNull()
 
@@ -137,8 +152,30 @@ class Dictionary(private val db: SQLiteConnection) : AutoCloseable {
         summary = getText(6),
     )
 
-    private companion object {
-        const val ENTRY = "SELECT e.id, e.lang, e.pos, e.gender, e.word, e.ipa, e.summary FROM entry e"
+    companion object {
+        /**
+         * Adds the full-text index of the example sentences to a freshly unpacked database. Building it on
+         * the phone takes a moment, once, and keeps several MB out of the APK.
+         */
+        fun indexSentences(db: SQLiteConnection) {
+            db.execSQL("PRAGMA synchronous=OFF")
+            db.execSQL("BEGIN")
+            db.execSQL("CREATE VIRTUAL TABLE sentence_fts USING fts5(es, de, content='', columnsize=0, detail=column, tokenize='ascii')")
+            db.prepare("SELECT id, es, de FROM example ORDER BY id").use { read ->
+                db.prepare("INSERT INTO sentence_fts(rowid, es, de) VALUES(?,?,?)").use { write ->
+                    while (read.step()) {
+                        write.bindLong(1, read.getLong(0))
+                        write.bindText(2, Normalizer.key(read.getText(1)))
+                        write.bindText(3, Normalizer.key(read.getText(2)))
+                        write.step()
+                        write.reset()
+                    }
+                }
+            }
+            db.execSQL("COMMIT")
+        }
+
+        private const val ENTRY = "SELECT e.id, e.lang, e.pos, e.gender, e.word, e.ipa, e.summary FROM entry e"
     }
 }
 

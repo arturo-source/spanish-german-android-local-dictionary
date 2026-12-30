@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.arturosource.esde.Entry
 import io.github.arturosource.esde.Repository
+import io.github.arturosource.esde.core.Example
 import io.github.arturosource.esde.core.Headword
 import io.github.arturosource.esde.core.Hit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class Results(val query: String, val hits: List<Hit>)
+data class Results(val query: String, val hits: List<Hit>, val sentences: List<Example>)
 
 class SearchViewModel(val repository: Repository) : ViewModel() {
     val query = TextFieldState()
@@ -27,12 +28,19 @@ class SearchViewModel(val repository: Repository) : ViewModel() {
     /** Null while nothing has been typed. There is no debounce: a search is faster than one frame. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val results: StateFlow<Results?> = snapshotFlow { query.text.toString() }
-        .mapLatest { text -> if (text.isBlank()) null else Results(text.trim(), repository.search(text)) }
+        .mapLatest { text -> if (text.isBlank()) null else results(text.trim()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun setQuery(text: String) = query.setTextAndPlaceCursorAtEnd(text)
 
     fun clear() = query.clearText()
+
+    /** Sentences are only useful for phrases or when there are few words to show. */
+    private suspend fun results(text: String): Results {
+        val hits = repository.search(text)
+        val wanted = ' ' in text || hits.size < 10
+        return Results(text, hits, if (wanted) repository.sentences(text) else emptyList())
+    }
 
     fun openStored(word: Headword, open: (Int, String?) -> Unit) {
         viewModelScope.launch { repository.resolve(word)?.let { open(it, null) } }

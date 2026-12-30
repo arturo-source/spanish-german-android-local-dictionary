@@ -80,6 +80,8 @@ class Repository(private val context: Context) {
 
     suspend fun search(text: String): List<Hit> = read { search(text) }
 
+    suspend fun sentences(text: String): List<Example> = read { sentences(text) }
+
     suspend fun entry(id: Int): Entry? = read {
         val headword = headword(id) ?: return@read null
         val detail = detail(headword) ?: return@read null
